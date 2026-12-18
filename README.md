@@ -1,19 +1,43 @@
 <div align="center">
-  <img src="apps/desktop/app-icon.svg" width="96" alt="Plonk" />
-  <h1>Plonk Explorer</h1>
-  <p><strong>Look through, search and export the files of your own copy of the game. Part of the Plonk Suite.</strong></p>
-  <p>An official application made by Plonk. Plonk is not associated with Rockstar Games.</p>
-  <p><a href="CHANGELOG.md">Changelog</a> · <a href="DESIGN.md">Design</a> · <a href="docs/LEGAL.md">Legal notes</a></p>
 
-[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-d6ff3f)](LICENSE)
-[![Built with Tauri 2](https://img.shields.io/badge/Tauri-2-1b0f26)](https://v2.tauri.app)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/plonk/cover-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/media/plonk/cover-lime.webp" />
+  <img src="docs/media/plonk/cover-dark.webp" width="100%" alt="Plonk Explorer: see, preview and edit every game file" />
+</picture>
+
+<p><strong>Look through, search and export the files of your own copy of the game. Part of the Plonk Suite.</strong></p>
+
+<p>
+  <a href="https://github.com/bamzcode/plonk-explorer/releases/latest"><img src="https://img.shields.io/github/v/release/bamzcode/plonk-explorer?style=for-the-badge&label=Download%20for%20Windows&logo=windows&logoColor=1b0f26&labelColor=d6ff3f&color=ff4fa3" alt="Download for Windows" height="36" /></a>
+  &nbsp;
+  <a href="https://discord.gg/HPG6hCUdEq"><img src="https://img.shields.io/badge/Join%20the%20Discord-1b0f26?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="36" /></a>
+</p>
+
+<p><a href="CHANGELOG.md">Changelog</a> · <a href="DESIGN.md">Design</a> · <a href="docs/LEGAL.md">Legal notes</a></p>
+
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-d6ff3f)](LICENSE) [![Built with Tauri 2](https://img.shields.io/badge/Tauri-2-1b0f26)](https://v2.tauri.app)
+
+<sub>An official application made by Plonk. Plonk is not associated with Rockstar Games.</sub>
 
 </div>
 
-<p align="center"><img src="docs/media/plonk/explorer.webp" width="860" alt="Plonk Explorer with an archive open: the list, and the model picked turning in 3D" /></p>
+<br />
+
+<p align="center">
+  <img src="docs/media/plonk/feature-preview.webp" width="49%" alt="Preview anything: spin models, flip through textures and play sounds, all in one place" />
+  <img src="docs/media/plonk/feature-search.webp" width="49%" alt="Find it fast: search the whole game at once, descriptions and game text included" />
+</p>
+<p align="center">
+  <img src="docs/media/plonk/feature-props.webp" width="98%" alt="See every prop: thumbnails for every model and texture in a folder" />
+</p>
+<p align="center">
+  <img src="docs/media/plonk/feature-edit.webp" width="49%" alt="Edit safely: changes save to your mods folder, your game files stay untouched" />
+  <img src="docs/media/plonk/feature-export.webp" width="49%" alt="Blender ready: export models as glTF or OBJ, textures included" />
+</p>
 
 > [!NOTE]
-> The pictures here show made-up sample data, not the game: the app comes with none of its files.
+> The pictures here are illustrative and show made-up sample data, not the game: the app comes with none of its files.
 
 > [!WARNING]
 > Early development. The app reads files you own, and never decrypts, uploads or changes them: edits go to a `mods`
