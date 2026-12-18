@@ -1,0 +1,184 @@
+@import 'tailwindcss';
+@import '@plonk/theme/theme.css';
+
+html {
+  color-scheme: light;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply font-sans text-body antialiased select-none;
+  color: var(--app-text);
+  background: transparent;
+  overflow: hidden;
+}
+
+/*
+ * The window: glass at the edges, a solid sheet in the middle. `data-surface` says what is behind it:
+ * - native: the system draws the blur (macOS vibrancy, Windows acrylic); the glass only tints it;
+ * - solid: no transparency to show (Linux, or turned off in the system's settings);
+ * - page: a web page, where the browser can blur what is behind (the demo, on a wallpaper).
+ */
+.app-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+[data-surface='native'] .app-window {
+  background: var(--app-glass);
+}
+[data-surface='solid'] .app-window {
+  background: var(--app-solid);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-window {
+    background: var(--app-solid) !important;
+  }
+}
+
+/* Popovers sit on the sheet, not on the desktop: the sheet behind them is blurred, so they need more body than the
+   kit's 74 % to keep text readable over a busy list. */
+.pk-pop {
+  background: color-mix(in srgb, var(--app-pop-solid) 88%, transparent);
+}
+[data-theme='dark'] .pk-pop {
+  background: color-mix(in srgb, var(--app-pop-solid) 84%, transparent);
+}
+
+::selection {
+  background: var(--app-selected);
+}
+
+:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+/* Monaco draws its own focus. */
+.monaco-editor :focus-visible {
+  outline: none;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-pressed) transparent;
+  }
+  button {
+    cursor: default;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The kit's buttons use a hand; a desktop app keeps the arrow. */
+.pk button {
+  cursor: default;
+}
+
+/* Icons drawn as the kit's: a 1.7 line. */
+.lucide {
+  stroke-width: 1.7;
+  flex: none;
+}
+
+/* Numbers that line up in columns. */
+@utility numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A scroller whose bar does not cover what it scrolls. */
+@utility scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* Behind texture previews, so transparent pixels show. */
+.checkerboard {
+  background:
+    repeating-conic-gradient(var(--app-hover) 0 25%, transparent 0 50%) 0 0 / 16px 16px,
+    var(--app-stage);
+}
+
+dialog::backdrop {
+  background: var(--app-dim);
+}
+
+/* Sliders: a thin track, and the kit's square knob. */
+input[type='range'] {
+  appearance: none;
+  height: 24px;
+  background: transparent;
+  --fill: 0%;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--app-accent) var(--fill), var(--app-pressed) var(--fill));
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 4px;
+  background: var(--app-text);
+}
+
+/* Loading placeholders: a quiet block, with a light band sweeping across it. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--app-field);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--app-hover), transparent);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* A progress bar without a count: a segment sweeping across, to show the work goes on. */
+.progress-sweep {
+  animation: progress-sweep 1.2s ease-in-out infinite;
+}
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* Without its sweep the bar still says that work goes on. */
+  .progress-sweep {
+    width: 100%;
+    opacity: 0.5;
+  }
+}

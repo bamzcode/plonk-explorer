@@ -1,0 +1,26 @@
+/* The window as a system would draw it: on a desktop, see-through at the edges, with a shadow. */
+body {
+  background: url('./wallpaper.jpg') center / cover;
+}
+[data-surface='page'] #root {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 34px 44px 46px;
+}
+[data-surface='page'] .app-window {
+  background: var(--app-glass);
+  backdrop-filter: blur(50px) saturate(1.5);
+  border-radius: var(--radius-window, 14px);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    0 30px 80px rgb(10 5 25 / 0.5),
+    0 6px 20px rgb(10 5 25 / 0.3);
+}
+@media (max-width: 1239px) {
+  [data-surface='page'] #root {
+    padding: 0;
+  }
+  [data-surface='page'] .app-window {
+    border-radius: 0;
+  }
+}

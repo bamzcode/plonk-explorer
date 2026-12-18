@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plonk Explorer</title>
+    <link rel="stylesheet" href="/src/splash.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- The loading screen: here and not in React, so that it shows before anything else is read (src/lib/splash.ts). -->
+    <div id="splash" role="status" aria-label="Plonk Explorer is opening" data-tauri-drag-region>
+      <div class="splash-middle" aria-hidden="true">
+        <div class="splash-mark">
+          <div class="splash-p"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="splash-block"></div>
+        </div>
+        <p class="splash-name">
+          <span>Plonk</span>
+          <span>Explorer</span>
+        </p>
+        <p class="splash-note"></p>
+      </div>
+      <p class="splash-version" aria-hidden="true"></p>
+      <!-- The way out: the same logo, drawn over the screen with a real hole in it, which the view goes through. -->
+      <svg class="splash-door" aria-hidden="true">
+        <g>
+          <path
+            class="splash-wall"
+            fill-rule="evenodd"
+            d="M-9000 -9000H9000V9000H-9000ZM98 64A8 8 0 0 1 106 56L150 56A8 8 0 0 1 158 64L158 108A8 8 0 0 1 150 116L106 116A8 8 0 0 1 98 108Z"
+          />
+          <path
+            class="splash-pane"
+            d="M98 64A8 8 0 0 1 106 56L150 56A8 8 0 0 1 158 64L158 108A8 8 0 0 1 150 116L106 116A8 8 0 0 1 98 108Z"
+          />
+          <path
+            class="splash-lime"
+            fill-rule="evenodd"
+            d="M44 244A14 14 0 0 1 30 230L30 26A14 14 0 0 1 44 12L180 12A46 46 0 0 1 226 58L226 114A46 46 0 0 1 180 160L98 160L98 230A14 14 0 0 1 84 244ZM98 64A8 8 0 0 1 106 56L150 56A8 8 0 0 1 158 64L158 108A8 8 0 0 1 150 116L106 116A8 8 0 0 1 98 108Z"
+          />
+          <rect class="splash-pink" x="158" y="178" width="60" height="60" rx="8" />
+        </g>
+      </svg>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,302 @@
+/*
+ * The loading screen (index.html, lib/splash.ts). It is always dark, in the brand's own colours, and the one place in the
+ * app where things move for longer than 150 ms. One idea: the pink block travels the shape of the P and leaves it behind,
+ * then the view goes through the window in the P, into the app. Only transforms and opacity move here, so that it stays
+ * smooth while the app loads.
+ *
+ * Sizes are the logo's own (a P of 196 by 232), halved. The route has three legs in one go: up the stem (44 % of the
+ * time), across the top (to 59 %), and down past the bowl to where the block rests. The speed is the same on both sides
+ * of each corner, which is what makes it read as one movement. (The curves are written out in the keyframes: a variable
+ * is not read there.)
+ */
+#splash {
+  --ink: #1b0f26;
+  --lime: #d6ff3f;
+  --pink: #ff3d97;
+  --start: 0.16s;
+  --route: 0.95s;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fffdf2;
+  font-family: Rubik, system-ui, sans-serif;
+  user-select: none;
+  cursor: default;
+}
+#splash * {
+  pointer-events: none;
+}
+
+.splash-middle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* lib/splash.ts reads when this one started: that is when the screen was first seen. */
+.splash-mark {
+  position: relative;
+  width: 98px;
+  height: 116px;
+  animation: splash-fade 0.2s both;
+}
+
+/* The P: four bars that grow behind the block, cut to its shape. The fifth fills the round corners of its
+   window, all that the cut leaves of it, as the window closes. */
+.splash-p {
+  position: absolute;
+  inset: 0;
+  clip-path: path(
+    evenodd,
+    'M7 116A7 7 0 0 1 0 109L0 7A7 7 0 0 1 7 0L75 0A23 23 0 0 1 98 23L98 51A23 23 0 0 1 75 74L34 74L34 109A7 7 0 0 1 27 116ZM34 26A4 4 0 0 1 38 22L60 22A4 4 0 0 1 64 26L64 48A4 4 0 0 1 60 52L38 52A4 4 0 0 1 34 48Z'
+  );
+}
+.splash-p i {
+  position: absolute;
+  background: var(--lime);
+  animation: var(--route) var(--start) linear both;
+}
+.splash-p i:nth-child(1) {
+  inset: 0 auto 0 0;
+  width: 34px;
+  transform-origin: bottom;
+  animation-name: splash-stem;
+}
+.splash-p i:nth-child(2) {
+  inset: 0 0 auto 17px;
+  height: 22px;
+  transform-origin: left;
+  animation-name: splash-top;
+}
+.splash-p i:nth-child(3) {
+  top: 11px;
+  right: 0;
+  width: 34px;
+  height: 87px;
+  transform-origin: top;
+  animation-name: splash-side;
+}
+.splash-p i:nth-child(4) {
+  top: 52px;
+  right: 17px;
+  width: 64px;
+  height: 22px;
+  transform-origin: right;
+  animation-name: splash-bowl;
+}
+.splash-p i:nth-child(5) {
+  inset: 22px 34px 64px 34px;
+  animation-name: splash-corners;
+}
+.splash-block {
+  position: absolute;
+  left: 64px;
+  top: 83px;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  background: var(--pink);
+  transform: rotate(15deg);
+  animation: splash-route var(--route) var(--start) linear both;
+}
+
+.splash-name {
+  display: flex;
+  gap: 0.28em;
+  margin: 34px 0 0;
+  overflow: hidden;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.splash-name span {
+  animation: splash-rise 0.7s 0.98s var(--ease-out) both;
+}
+.splash-name span + span {
+  color: #c3bbcd;
+  font-weight: 400;
+  animation-delay: 1.05s;
+}
+.splash-note {
+  position: absolute;
+  top: 100%;
+  width: max-content;
+  max-width: 80vw;
+  margin: 14px 0 0;
+  color: #c3bbcd;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.splash-version {
+  position: absolute;
+  bottom: 20px;
+  margin: 0;
+  color: #8d8299;
+  font-size: 11px;
+  animation: splash-fade 0.5s 1.2s both;
+}
+
+/* Loading for longer than the rest takes: the block turns, a quarter at a time. */
+#splash:is([data-state='waiting'], [data-state='failed']) .splash-note {
+  opacity: 1;
+}
+#splash[data-state='waiting'] .splash-block {
+  animation: splash-turn 1.1s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+
+/* The way out: lib/splash.ts moves the group, and the screen's own ground gives way to the wall with the hole. */
+.splash-door {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.splash-wall,
+.splash-pane {
+  fill: var(--ink);
+}
+.splash-lime {
+  fill: var(--lime);
+}
+.splash-pink {
+  fill: var(--pink);
+}
+#splash[data-state='leaving'] {
+  background: none;
+  pointer-events: none;
+}
+#splash[data-state='leaving'] .splash-door {
+  visibility: visible;
+}
+#splash[data-state='leaving'] .splash-mark {
+  visibility: hidden;
+}
+#splash[data-state='leaving'] :is(.splash-name, .splash-note, .splash-version) {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+#splash[data-state='fading'] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+@keyframes splash-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes splash-route {
+  from {
+    transform: translate(-62px, 7px) scale(0.74);
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+  }
+  44% {
+    transform: translate(-62px, -87px) scale(0.74);
+    animation-timing-function: linear;
+  }
+  59% {
+    transform: translate(8px, -87px) scale(0.74);
+    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+  }
+  to {
+    transform: rotate(15deg);
+  }
+}
+/* A bar stays hidden until its turn: one of almost no width would still show, as a faint line. */
+@keyframes splash-stem {
+  from {
+    opacity: 0;
+    transform: scaleY(0.001);
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+  }
+  2% {
+    opacity: 1;
+  }
+  44%,
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes splash-top {
+  from,
+  44% {
+    opacity: 0;
+    transform: scaleX(0.001);
+  }
+  44.1% {
+    opacity: 1;
+  }
+  59%,
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes splash-side {
+  from,
+  59% {
+    opacity: 0;
+    transform: scaleY(0.001);
+    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+  }
+  59.1% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes splash-bowl {
+  from,
+  74% {
+    opacity: 0;
+    transform: scaleX(0.001);
+    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+  }
+  74.1% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes splash-corners {
+  from,
+  86% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes splash-rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes splash-turn {
+  from {
+    transform: rotate(15deg);
+  }
+  to {
+    transform: rotate(105deg);
+  }
+}
+
+/* For those whose system asks for less motion: the finished logo fades in, and out. */
+@media (prefers-reduced-motion: reduce) {
+  #splash :is(.splash-p i, .splash-block, .splash-name span, .splash-version) {
+    animation: none;
+  }
+}

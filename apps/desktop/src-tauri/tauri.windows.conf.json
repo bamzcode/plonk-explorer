@@ -1,0 +1,22 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Plonk Explorer",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 680,
+        "center": true,
+        "transparent": true,
+        "decorations": false,
+        "shadow": true,
+        "windowEffects": {
+          "effects": ["acrylic"]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,215 @@
+/*
+ * The Plonk identity, shared by Plonk Explorer and its website: bundled fonts, the brand kit's colour tokens (dark and
+ * bright), their Tailwind names and the kit's app components. Import it right after 'tailwindcss'.
+ *
+ * The values between "kit" markers are the kit's own (08-app-ui/plonk-tokens.css): change them there first.
+ */
+
+@layer theme, base, components, utilities;
+
+/* The kit's components (.pk-btn, .pk-seg, .pk-switch…): below the utilities, so a class on an element still wins. */
+@import './app-ui.css' layer(components);
+
+/* Fonts are bundled, never fetched: the app works offline. Passion One is for the website, never inside the app. */
+@font-face {
+  font-family: 'Rubik';
+  src: url('./fonts/Rubik-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('./fonts/Rubik-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('./fonts/Rubik-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./fonts/JetBrainsMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Passion One';
+  src: url('./fonts/PassionOne-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* kit: tokens.json */
+:root,
+[data-theme='bright'] {
+  --lime: #d6ff3f;
+  --pink: #ff3d97;
+  --ink: #1b0f26;
+  --cream: #fffdf2;
+  --lilac: #b79bff;
+  --mint: #2ef2b8;
+  --yellow: #ffd91a;
+  --orange: #ff9a4d;
+  --app-glass: rgba(255, 255, 255, 0.56);
+  --app-glass-strong: rgba(255, 255, 255, 0.8);
+  --app-sheet: rgba(255, 255, 255, 0.93);
+  --app-pop: rgba(255, 255, 255, 0.78);
+  --app-text: #1b0f26;
+  --app-muted: #574d63;
+  --app-hover: rgba(27, 15, 38, 0.06);
+  --app-pressed: rgba(27, 15, 38, 0.09);
+  --app-field: rgba(27, 15, 38, 0.05);
+  --app-line: rgba(27, 15, 38, 0.11);
+  --app-edge: rgba(255, 255, 255, 0.9);
+  --app-selected: rgba(198, 240, 43, 0.4);
+  --app-accent: #1b0f26;
+  --app-button: #d6ff3f;
+  --app-button-hover: #c6f02b;
+  --app-danger: #c42b3a;
+  --app-dim: rgba(70, 50, 90, 0.22);
+  --app-file-model: #7a52d1;
+  --app-file-texture: #0e7c62;
+  --app-file-audio: #8a6400;
+  --app-file-archive: #b4531a;
+  --app-file-text: #1f68b0;
+  --app-file-folder: #956000;
+  --app-code-tag: #6a3fc4;
+  --app-code-name: #0f6e58;
+  --app-code-value: #8a5200;
+  --app-shadow-window: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 34px 80px rgba(40, 18, 60, 0.38);
+  --app-shadow-pop: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 24px 60px rgba(10, 5, 15, 0.42);
+
+  /* Plonk Explorer's own, where the kit names none. Text in the danger colour, and the solid ground a 3D view needs
+     (WebGL draws no glass). `solid` is the window without transparency. */
+  --app-danger-text: #b3202f;
+  --app-stage: #ece7f1;
+  --app-stage-grid: #cfc6d9;
+  --app-stage-grid-far: #ddd6e5;
+  --app-solid: #f3eff6;
+  --app-pop-solid: #fbf8fd;
+}
+[data-theme='dark'] {
+  --app-glass: rgba(23, 18, 30, 0.6);
+  --app-glass-strong: rgba(23, 18, 30, 0.6);
+  --app-sheet: rgba(24, 20, 31, 0.84);
+  --app-pop: rgba(36, 30, 44, 0.74);
+  --app-text: #f5f1f8;
+  --app-muted: #c3bbcd;
+  --app-hover: rgba(255, 255, 255, 0.07);
+  --app-pressed: rgba(255, 255, 255, 0.12);
+  --app-field: rgba(255, 255, 255, 0.055);
+  --app-line: rgba(255, 255, 255, 0.1);
+  --app-edge: rgba(255, 255, 255, 0.2);
+  --app-selected: rgba(214, 255, 63, 0.17);
+  --app-accent: #d6ff3f;
+  --app-button: #d6ff3f;
+  --app-button-hover: #c6f02b;
+  --app-danger: #c42b3a;
+  --app-dim: rgba(12, 8, 16, 0.42);
+  --app-file-model: #c9b3ff;
+  --app-file-texture: #7fe0c4;
+  --app-file-audio: #ffd46b;
+  --app-file-archive: #ffb07d;
+  --app-file-text: #8fc7ff;
+  --app-file-folder: #e8b24c;
+  --app-code-tag: #cdb8ff;
+  --app-code-name: #7fe3c6;
+  --app-code-value: #ffd98a;
+  --app-shadow-window: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 34px 80px rgba(40, 18, 60, 0.38);
+  --app-shadow-pop: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 24px 60px rgba(10, 5, 15, 0.42);
+
+  --app-danger-text: #ff9aa4;
+  --app-stage: #2a2432;
+  --app-stage-grid: #453c50;
+  --app-stage-grid-far: #372f41;
+  --app-solid: #1a1521;
+  --app-pop-solid: #241e2c;
+}
+:root {
+  --app-radius-window: 14px;
+  --app-radius-sheet: 12px;
+  --app-radius-button: 11px;
+  --app-radius-control: 9px;
+  --app-radius-row: 8px;
+  --app-radius-mini: 7px;
+  --app-radius-tick: 5px;
+  --blur-window: 44px;
+  --blur-pop: 28px;
+  --app-titlebar: 46px;
+  --app-tab: 37px;
+  --app-toolbar: 56px;
+  --app-status-bar: 32px;
+  --app-sidebar: 280px;
+  --app-preview: 352px;
+  --app-row: 42px;
+  --app-head-row: 34px;
+  --app-tree-row: 30px;
+  --app-control: 34px;
+  --app-main-button: 42px;
+  --app-icon: 18px;
+  --font-body: Rubik, system-ui, sans-serif;
+}
+/* end of kit */
+
+/* The tokens under Tailwind names. `inline`: a class reads the token where it is used, so a theme can change under it. */
+@theme inline {
+  --font-sans: Rubik, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+  --font-display: 'Passion One', Impact, sans-serif;
+
+  --color-text: var(--app-text);
+  --color-muted: var(--app-muted);
+  --color-hover: var(--app-hover);
+  --color-pressed: var(--app-pressed);
+  --color-field: var(--app-field);
+  --color-line: var(--app-line);
+  --color-selected: var(--app-selected);
+  --color-accent: var(--app-accent);
+  --color-button: var(--app-button);
+  --color-danger: var(--app-danger-text);
+  --color-sheet: var(--app-sheet);
+  --color-stage: var(--app-stage);
+  --color-solid: var(--app-solid);
+  --color-pop-solid: var(--app-pop-solid);
+  --color-dim: var(--app-dim);
+  --color-model: var(--app-file-model);
+  --color-texture: var(--app-file-texture);
+  --color-audio: var(--app-file-audio);
+  --color-archive: var(--app-file-archive);
+  --color-document: var(--app-file-text);
+  --color-folder: var(--app-file-folder);
+
+  --color-lime: var(--lime);
+  --color-pink: var(--pink);
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+
+  /* The kit's type sizes. */
+  --text-status: 12px;
+  --text-status--line-height: 1.35;
+  --text-code: 12.5px;
+  --text-code--line-height: 1.65;
+  --text-small: 13px;
+  --text-small--line-height: 1.4;
+  --text-body: 14px;
+  --text-body--line-height: 1.4;
+  --text-path: 15px;
+  --text-path--line-height: 1.3;
+  --text-search: 17px;
+  --text-search--line-height: 1.3;
+  --text-title: 19px;
+  --text-title--line-height: 1.25;
+  --text-dialog: 20px;
+  --text-dialog--line-height: 1.2;
+
+  --radius-tick: 5px;
+  --radius-mini: 7px;
+  --radius-row: 8px;
+  --radius-control: 9px;
+  --radius-button: 11px;
+  --radius-sheet: 12px;
+  --radius-window: 14px;
+}
