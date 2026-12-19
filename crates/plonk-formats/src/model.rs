@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sixng_core::export::{ExportOptions, Workspace, export_many};
-use sixng_core::{classify, vehexport, vehicles};
+use sixng_core::{classify, vehexport};
 
 use crate::{ScanPhase, scan_archive};
 
@@ -193,12 +193,11 @@ pub fn vehicle_glb(
     }
 
     let workspace = Workspace::new(game_root, work_dir);
-    let catalog = work_dir.join("catalog");
-    let tables = catalog.join("vehicles").join("vehicles.json");
-    // Built from packs.rpf (and data.rpf for names): rebuilt when either changed since.
-    if stale(&tables, &[game_root.join("packs.rpf"), game_root.join("data.rpf")]) {
-        vehicles::build(&workspace, &catalog)?;
-    }
+    // The vehicle models are scanned first: their names are the ones the tables are searched by.
+    let models = game_root.join(VEHICLE_MODELS);
+    anyhow::ensure!(models.is_file(), "{} has no {VEHICLE_MODELS}", game_root.display());
+    scan_archive(&models, VEHICLE_MODELS, &workspace.index_dir(), progress)?;
+    let (tables, _) = crate::catalog::vehicle_tables(&workspace, game_root, &work_dir.join("catalog"))?;
     let all: Value = serde_json::from_slice(&std::fs::read(&tables)?)?;
     let vehicle = all["vehicles"]
         .as_array()
@@ -211,9 +210,6 @@ pub fn vehicle_glb(
         })
         .with_context(|| format!("no vehicle named {model} in the vehicle tables"))?;
 
-    let models = game_root.join(VEHICLE_MODELS);
-    anyhow::ensure!(models.is_file(), "{} has no {VEHICLE_MODELS}", game_root.display());
-    scan_archive(&models, VEHICLE_MODELS, &workspace.index_dir(), progress)?;
     let archive = workspace.resolve(VEHICLE_MODELS)?;
     let index = crate::index_cache::load(&workspace.index_dir(), VEHICLE_MODELS)?;
     let parent = out.parent().context("vehicle export path has no folder")?;

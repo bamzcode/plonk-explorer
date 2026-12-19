@@ -112,7 +112,8 @@ exposes its own types, so a SixNG update stops there:
 - `texture_png(..., offset, index, max_size)`: one texture decoded (Xbox tiling removed, BCn and plain formats) and
   encoded as PNG, at the largest mip that fits `max_size`.
 - `resource_text(..., offset, max_bytes)`: the start of an XML or plain-text resource.
-- `catalog::vehicle_catalog(game_root, work_dir, progress)`: scans `packs.rpf` and `data.rpf` if needed, then lets
+- `catalog::vehicle_catalog(game_root, work_dir, progress)`: scans `packs.rpf`, `data.rpf` and `levels.rpf` (the
+  vehicle models, whose names are the vehicles' model names) if needed, then lets
   SixNG decode the vehicle tables (`vehicles::build`) and the handling records (`pso::export_handling`) into
   `<work>/catalog`, and joins them into one row per model (`vehicle_rows`, tested on hand-written JSON).
   The work folder is SixNG's layout: scans in `<work>/index`, which is the app's scan cache.
@@ -148,7 +149,7 @@ wrote; the frontend loads it with `convertFileSrc` through Tauri's asset protoco
 
 ## Catalogs
 
-`catalog.rs` (app) builds the vehicle catalog: it scans `packs.rpf` and `data.rpf` with the per-archive lock and
+`catalog.rs` (app) builds the vehicle catalog: it scans `packs.rpf`, `data.rpf` and `levels.rpf` with the per-archive lock and
 records them in the index (progress as `catalog-progress` events), then calls `plonk_formats::catalog`. The view
 (`VehiclesView.tsx`) is a sortable table narrowed by the filter box, exported as CSV or JSON through the save dialog
 and `save_export` (writes `.csv` and `.json` only). The frontend keeps one catalog per game folder per session.
@@ -284,7 +285,9 @@ filters the list; Enter searches the whole index, and opening a result opens its
 - Long operations behind the sections report each step as `catalog-progress` (`progress.rs`: label, count, bytes or
   items); a scan waiting for the same archive's scan started elsewhere says so (`scans::scan_reported`). The frontend
   shows a filled bar for a counted step and a sweeping bar otherwise (`LoadingPanel.tsx`).
-- The vehicle catalog's tables (`<work>/catalog`) are decoded again only when `packs.rpf` or `data.rpf` is newer.
+- The vehicle catalog's tables (`<work>/catalog`) are decoded again only when `packs.rpf`, `data.rpf` or `levels.rpf`
+  is newer, or when they have no `vehicles.complete` mark (tables of 1.1.6 and earlier, maybe built without model
+  names).
 - An archive changed in the last ten minutes and no smaller than when scanned is taken as being written (a download):
   its earlier scan is used until it settles (`current_scan`). A finished scan removes its segment checkpoints
   (`<work>/index/<archive>.segs`), which SixNG keys by size and time.

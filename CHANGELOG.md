@@ -3,6 +3,12 @@
 Each version is a git tag (`vX.Y.Z`). Every update raises it: the patch for a fix or a small change, the minor version for
 a new feature, the major version for an overhaul.
 
+## 1.1.7 (2026-12-20)
+
+- Vehicles: opening a vehicle no longer says "This model cannot be shown" for every one. The list is now built with the
+  vehicle models scanned (`levels.rpf`), which is where their model names come from; a list saved by an earlier version
+  without them is built again once.
+
 ## 1.1.6 (2026-12-18)
 
 - A fresh start as its own project: Plonk Explorer's code, settings, saved data and repository now carry only its own

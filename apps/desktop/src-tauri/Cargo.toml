@@ -1,6 +1,6 @@
 [package]
 name = "plonk-explorer"
-version = "1.1.6"
+version = "1.1.7"
 description = "Plonk Explorer, the desktop app"
 authors = ["Plonk"]
 license = "GPL-3.0-only"

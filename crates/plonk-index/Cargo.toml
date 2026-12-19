@@ -1,6 +1,6 @@
 [package]
 name = "plonk-index"
-version = "1.1.6"
+version = "1.1.7"
 description = "Plonk Explorer's local index: the resources of every scanned archive, searchable by name"
 authors = ["Plonk"]
 license = "GPL-3.0-only"

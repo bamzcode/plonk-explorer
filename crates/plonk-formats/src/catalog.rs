@@ -12,11 +12,38 @@ use serde_json::Value;
 use sixng_core::export::Workspace;
 use sixng_core::{classify, meta7a, pso, vehicles};
 
+use crate::model::VEHICLE_MODELS;
 use crate::{ScanPhase, scan_archive};
 
-/// The archives the vehicle catalog reads: the vehicle tables (`packs.rpf`), and the game text and handling records
-/// (`data.rpf`, optional).
-pub const VEHICLE_ARCHIVES: [&str; 2] = ["packs.rpf", "data.rpf"];
+/// The archives the vehicle catalog reads: the vehicle tables (`packs.rpf`), the game text and handling records
+/// (`data.rpf`, optional), and the vehicle models (`levels.rpf`, optional). The models' names are the vehicles'
+/// model names: without that scan, no vehicle has one, and none can be shown.
+pub const VEHICLE_ARCHIVES: [&str; 3] = ["packs.rpf", "data.rpf", VEHICLE_MODELS];
+
+/// Left beside `vehicles.json` once it is built with every archive of [`VEHICLE_ARCHIVES`] scanned. Tables built
+/// before 1.1.7 could have been built without the vehicle models, so without a model name for any vehicle, and were
+/// kept until `packs.rpf` or `data.rpf` changed: those are built again once.
+const TABLES_MARK: &str = "vehicles.complete";
+
+/// Whether the vehicle tables must be built (again): never built, built without every archive scanned, or older than
+/// one of `inputs`.
+fn tables_stale(tables: &Path, mark: &Path, inputs: &[PathBuf]) -> bool {
+    !mark.is_file() || crate::model::stale(tables, inputs)
+}
+
+/// SixNG's vehicle tables in `<out>/vehicles/vehicles.json`, built when [`tables_stale`]. The archives of
+/// [`VEHICLE_ARCHIVES`] must be scanned first. Returns the file and whether it was built now.
+pub(crate) fn vehicle_tables(workspace: &Workspace, game_root: &Path, out: &Path) -> Result<(PathBuf, bool)> {
+    let tables = out.join("vehicles").join("vehicles.json");
+    let mark = out.join("vehicles").join(TABLES_MARK);
+    let inputs: Vec<PathBuf> = VEHICLE_ARCHIVES.iter().map(|id| game_root.join(id)).collect();
+    if !tables_stale(&tables, &mark, &inputs) {
+        return Ok((tables, false));
+    }
+    vehicles::build(workspace, out)?;
+    std::fs::write(&mark, b"")?;
+    Ok((tables, true))
+}
 
 /// One vehicle model, flattened for a table.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -142,7 +169,7 @@ fn read_json(path: &Path) -> Result<Value> {
 
 /// Builds the vehicle catalog of the game in `game_root`.
 ///
-/// Scans `packs.rpf` and `data.rpf` first if needed (cached in `<work>/index`, progress through `progress`), then
+/// Scans `packs.rpf`, `data.rpf` and `levels.rpf` first if needed (cached in `<work>/index`, progress through `progress`), then
 /// lets SixNG decode the vehicle tables and the handling records into `<work>/catalog`. Model names come from every
 /// scanned archive: index the whole game for the most names.
 pub fn vehicle_catalog(
@@ -170,16 +197,14 @@ pub fn vehicle_catalog(
 
     // Decoding the tables and the handling records takes a minute and more: done again only when an archive changes.
     let out = work_dir.join("catalog");
-    let vehicles_json = out.join("vehicles").join("vehicles.json");
-    let inputs: Vec<std::path::PathBuf> = VEHICLE_ARCHIVES.iter().map(|id| game_root.join(id)).collect();
-    if crate::model::stale(&vehicles_json, &inputs) {
-        vehicles::build(&workspace, &out)?;
-    }
+    let (vehicles_json, rebuilt) = vehicle_tables(&workspace, game_root, &out)?;
+    let inputs: Vec<PathBuf> = VEHICLE_ARCHIVES.iter().map(|id| game_root.join(id)).collect();
 
     let handling_json = match workspace.resolve("data.rpf") {
         Ok(data) => {
             let handling = out.join("pso").join("handling.json");
-            if crate::model::stale(&handling, &inputs) {
+            // Handling records are named after the models too: built again with the tables.
+            if rebuilt || crate::model::stale(&handling, &inputs) {
                 let index = crate::index_cache::load(&workspace.index_dir(), &data.id)?;
                 let records: Vec<_> = index.entries.iter().filter(|e| e.kind == classify::Kind::Pso).collect();
                 pso::export_handling(&data, &records, &vehicles::model_names(&workspace), &out)?;
@@ -267,6 +292,33 @@ mod tests {
             { "handling": "44444444", "name": "self_handled", "components": [{ "fMass": 900 }] }
         ]});
         (vehicles, handling)
+    }
+
+    #[test]
+    fn tables_are_built_again_once_without_the_mark() {
+        let dir = std::env::temp_dir().join(format!("plonk-tables-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (tables, mark, archive) = (dir.join("vehicles.json"), dir.join(TABLES_MARK), dir.join("levels.rpf"));
+        std::fs::write(&archive, b"archive").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(&tables, b"{}").unwrap();
+        let inputs = [archive.clone()];
+
+        // Built by 1.1.6 or earlier: no mark, so built again even though no archive changed.
+        let before_fix = tables_stale(&tables, &mark, &inputs);
+        std::fs::write(&mark, b"").unwrap();
+        let current = tables_stale(&tables, &mark, &inputs);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::write(&archive, b"a newer archive").unwrap();
+        let archive_changed = tables_stale(&tables, &mark, &inputs);
+        let never_built = tables_stale(&dir.join("missing.json"), &mark, &inputs);
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        assert!(before_fix);
+        assert!(!current);
+        assert!(archive_changed);
+        assert!(never_built);
     }
 
     #[test]
