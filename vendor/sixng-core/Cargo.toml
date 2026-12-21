@@ -1,0 +1,26 @@
+# SixNG's sixng-core (https://github.com/holdmysocks/SixNG, commit e46a7f81053ced73e253cb693bde383efe86aa3f), with the
+# changes listed in vendor/sixng-core/CHANGES.md. The workspace values of SixNG's Cargo.toml are written out here.
+[package]
+name = "sixng-core"
+version = "0.8.0"
+edition = "2021"
+license = "GPL-3.0-only"
+publish = false
+
+[features]
+default = ["opus-decode"]
+# Opus -> WAV decoding and GUI playback (libopus, built with CMake). Without
+# it, audio still exports as Ogg Opus, PCM WAV and XMA2.
+opus-decode = ["dep:opus"]
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+rayon = "1.10"
+image = { version = "0.25", default-features = false, features = ["png"] }
+texture2ddecoder = "0.1.2"
+regex = "1.13.2"
+opus = { version = "0.3.0", optional = true }
+bcpack-rs = { git = "https://github.com/Ahmet-Dedeler/bcpack-rs", rev = "02a8c4e802800d55b55797a32dbfe8b16d7fc23f" }

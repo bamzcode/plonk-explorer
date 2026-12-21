@@ -9,6 +9,12 @@ export type AudioBank = {
   size: number;
   streams: number;
   seconds: number;
+  /** Its shortest and longest sounds, in seconds. */
+  shortest: number;
+  longest: number;
+  /** How many of its sounds are mono, and how many stereo (two channels or more). */
+  mono: number;
+  stereo: number;
 };
 
 /** A stream of a bank. */
@@ -47,19 +53,31 @@ export function audioExtension(stream: AudioStream): 'ogg' | 'wav' {
   return stream.layout.startsWith('pcm') ? 'wav' : 'ogg';
 }
 
+/** Stream `stream` of `bank` as a file's bytes (Ogg Opus or WAV). */
+export function audioBytes(root: string, bank: string, stream: AudioStream): Promise<ArrayBuffer> {
+  return invoke<ArrayBuffer>('audio_stream', { root, bank, stream: stream.id });
+}
+
 /** Stream `stream` of `bank` as an object URL to play; revoke it when done. */
 export async function audioUrl(root: string, bank: string, stream: AudioStream): Promise<string> {
-  const bytes = await invoke<ArrayBuffer>('audio_stream', { root, bank, stream: stream.id });
+  const bytes = await audioBytes(root, bank, stream);
   const type = audioExtension(stream) === 'wav' ? 'audio/wav' : 'audio/ogg';
   return URL.createObjectURL(new Blob([bytes], { type }));
 }
 
 /** Asks where to save a stream and writes it there (Ogg Opus or WAV, as stored: no re-encoding). */
-export async function saveAudio(root: string, bank: string, stream: AudioStream): Promise<string | null> {
+export async function saveAudio(
+  root: string,
+  bank: string,
+  stream: AudioStream,
+  nickname?: string,
+): Promise<string | null> {
   const extension = audioExtension(stream);
+  // A nickname is a name people chose: kept to what a file name can hold.
+  const named = nickname?.replace(/[\\/:*?"<>|]+/g, ' ').trim();
   const dest = await save({
     title: 'Save sound',
-    defaultPath: `${stream.name ?? `${bank}_${stream.id}`}.${extension}`,
+    defaultPath: `${named || stream.name || `${bank}_${stream.id}`}.${extension}`,
     filters: [{ name: extension === 'wav' ? 'WAV' : 'Ogg Opus', extensions: [extension] }],
   });
   if (!dest) return null;

@@ -41,6 +41,7 @@ export const cars: Record<string, Car> = {
 export const vehicles: Vehicle[] = Object.entries(cars).map(
   ([model, [, name, make, main, , speed, mass, gears, force]]) => ({
     model,
+    nameGuess: null,
     modelHash: formatHash(joaat(model)),
     displayName: name,
     make,
@@ -545,6 +546,19 @@ export const banks: Bank[] = [
     streams: [
       ['sunset_fm_bed', 24],
       ['sunset_fm_jingle', 8],
+      ['sunset_fm_song_01', 196],
+      ['sunset_fm_song_02', 173],
+      ['sunset_fm_host_line', 7],
+    ],
+  },
+  {
+    id: '6e3000',
+    name: 'dlg_lifeguard',
+    streams: [
+      ['lifeguard_line_01', 4.5],
+      ['lifeguard_line_02', 3.2],
+      ['lifeguard_line_03', 5.6],
+      ['whistle_short', 0.9],
     ],
   },
   {
@@ -585,6 +599,18 @@ export function sound(name: string, seconds: number): ArrayBuffer {
     if (/waves|wind/.test(name)) {
       low += (random() * 2 - 1 - low) * 0.14;
       value = low * (0.35 + 1.5 * Math.max(Math.sin((t / seconds) * Math.PI * 6 + Math.sin(t)), 0) ** 2.2);
+    } else if (/line/.test(name)) {
+      // Talking: syllables about five a second, a pause between phrases.
+      const syllable = t % 2.1 > 1.6 ? 0 : Math.max(Math.sin(2 * Math.PI * 4.4 * t), 0) ** 1.5;
+      const pitch = (/host/.test(name) ? 105 : 150) + 20 * Math.sin(2 * Math.PI * 0.6 * t);
+      value = 0.5 * syllable * (Math.sin(2 * Math.PI * pitch * t) + 0.5 * Math.sin(4 * Math.PI * pitch * t));
+    } else if (/song/.test(name)) {
+      const chord = [220, 174.6, 261.6, 196][Math.floor(t / 2) % 4] ?? 220;
+      const beat = Math.exp(-(t % 0.5) * 14);
+      value =
+        0.16 * (Math.sin(2 * Math.PI * chord * t) + Math.sin(2 * Math.PI * chord * 1.26 * t)) +
+        0.12 * Math.sin(2 * Math.PI * chord * 1.5 * t) +
+        0.2 * beat * Math.sin(2 * Math.PI * 55 * t);
     } else if (/engine/.test(name)) {
       value =
         0.3 * Math.sign(Math.sin(t * 2 * Math.PI * 46)) * (0.7 + 0.3 * Math.sin(t * 50)) + (random() - 0.5) * 0.15;

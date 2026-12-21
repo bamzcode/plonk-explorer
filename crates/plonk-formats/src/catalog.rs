@@ -51,6 +51,9 @@ pub(crate) fn vehicle_tables(workspace: &Workspace, game_root: &Path, out: &Path
 pub struct Vehicle {
     /// Model name (`phoenix`), when a scanned resource carries it; otherwise only the hash is known.
     pub model: Option<String>,
+    /// Without a model name: a name whose hash is the model hash, from the game's own words (its name dictionary, or
+    /// its display name written as one word). It names the vehicle, but no model file carries it.
+    pub name_guess: Option<String>,
     /// Joaat hash of the model name, 8 hex digits: the stable id.
     pub model_hash: String,
     /// The game's own name for it (English text table).
@@ -104,6 +107,22 @@ fn text(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)
 }
 
+/// A name for a vehicle without a model name: one whose hash is its model hash, from `dictionary` (the game's name
+/// dictionary) or else its display name as one lower-case word (`Bus` → `bus`).
+fn guess_name(vehicle: &Vehicle, dictionary: impl Fn(u32) -> Option<String>) -> Option<String> {
+    let hash = u32::from_str_radix(&vehicle.model_hash, 16).ok()?;
+    let spoken = vehicle.display_name.as_deref().map(|name| {
+        name.chars()
+            .filter(char::is_ascii_alphanumeric)
+            .collect::<String>()
+            .to_ascii_lowercase()
+    });
+    dictionary(hash)
+        .into_iter()
+        .chain(spoken)
+        .find(|name| !name.is_empty() && crate::names::hash(name) == hash)
+}
+
 /// Joins SixNG's `vehicles.json` and `handling.json` (both parsed) into table rows.
 pub fn vehicle_rows(vehicles: &Value, handling: Option<&Value>) -> Vec<Vehicle> {
     let handling_field = meta7a::field_name(0xec41_bd9c); // handlingId, case-sensitive joaat
@@ -130,6 +149,7 @@ pub fn vehicle_rows(vehicles: &Value, handling: Option<&Value>) -> Vec<Vehicle> 
             let first = &vehicle["configurations"][0];
             Vehicle {
                 model: text(&vehicle["model"]),
+                name_guess: None,
                 display_name: text(&vehicle["display_name"]),
                 make: text(&vehicle["make"]),
                 handling_name: record.and_then(|r| text(&r["name"])),
@@ -215,7 +235,15 @@ pub fn vehicle_catalog(
     };
 
     let handling = handling_json.as_deref().map(read_json).transpose()?;
-    let vehicles = vehicle_rows(&read_json(&vehicles_json)?, handling.as_ref());
+    let mut vehicles = vehicle_rows(&read_json(&vehicles_json)?, handling.as_ref());
+    for vehicle in vehicles.iter_mut().filter(|v| v.model.is_none()) {
+        vehicle.name_guess = guess_name(vehicle, |hash| {
+            crate::names::lookup(game_root, work_dir, hash)
+                .into_iter()
+                .next()
+                .map(|found| found.name)
+        });
+    }
     Ok(VehicleCatalog {
         vehicles,
         vehicles_json,
@@ -292,6 +320,35 @@ mod tests {
             { "handling": "44444444", "name": "self_handled", "components": [{ "fMass": 900 }] }
         ]});
         (vehicles, handling)
+    }
+
+    #[test]
+    fn guesses_a_name_only_when_its_hash_matches() {
+        let bus = Vehicle {
+            model_hash: format!("{:08x}", crate::names::hash("bus")),
+            display_name: Some("Bus".into()),
+            ..Vehicle::default()
+        };
+        let none = |_| None;
+        assert_eq!(guess_name(&bus, none).as_deref(), Some("bus"));
+        // The dictionary first, when its name hashes to the model hash; a wrong one is not taken.
+        let dictionary = |_| Some("coach".to_owned());
+        assert_eq!(guess_name(&bus, dictionary).as_deref(), Some("bus"));
+        let train = Vehicle {
+            model_hash: format!("{:08x}", crate::names::hash("freight")),
+            ..Vehicle::default()
+        };
+        assert_eq!(
+            guess_name(&train, |_| Some("freight".to_owned())).as_deref(),
+            Some("freight")
+        );
+        // A display name that is not the model's name: nothing.
+        let buffalo = Vehicle {
+            model_hash: "36f2d2cf".into(),
+            display_name: Some("'19 Buffalo".into()),
+            ..Vehicle::default()
+        };
+        assert_eq!(guess_name(&buffalo, none), None);
     }
 
     #[test]

@@ -1,6 +1,8 @@
 [workspace]
 members = ["apps/desktop/src-tauri", "crates/plonk-engine", "crates/plonk-formats", "crates/plonk-index"]
 resolver = "3"
+# SixNG's library, with Plonk Explorer's fixes (vendor/sixng-core/CHANGES.md): not a member, not linted as one.
+exclude = ["vendor/sixng-core"]
 
 # `pnpm dev` runs a debug build: scans inflate gigabytes, exports decode and PNG-encode textures, catalogs parse large
 # JSON. Every dependency is optimised even in dev (Plonk Explorer's own crates stay quick to rebuild); without it, opening a

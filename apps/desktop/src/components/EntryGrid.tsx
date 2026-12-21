@@ -2,8 +2,10 @@ import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef,
 
 import { formatSize } from '../lib/format';
 import type { Entry } from '../lib/fs';
+import { fileKey } from '../lib/labels';
 import type { PickMode } from './DataTable';
 import { Thumb } from './Thumb';
+import { useLabels } from './useLabels';
 
 const GAP = 12;
 const WORDS = 58;
@@ -35,6 +37,7 @@ export function EntryGrid({
   empty: ReactNode;
   resetKey: string;
 }) {
+  const labels = useLabels();
   const host = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 0, width: 0 });
   useLayoutEffect(() => {
@@ -118,6 +121,7 @@ export function EntryGrid({
         {entries.slice(first * columns, last * columns).map((entry, offset) => {
           const index = first * columns + offset;
           const on = picked.has(entry.path);
+          const nickname = labels.files[fileKey(root, entry)]?.nickname;
           return (
             <div
               key={entry.path}
@@ -125,7 +129,7 @@ export function EntryGrid({
               tabIndex={-1}
               aria-selected={on}
               data-current={entry.path === selected || undefined}
-              title={entry.name}
+              title={nickname ? `${nickname} (${entry.name})` : entry.name}
               onMouseDown={(event) => event.shiftKey && event.preventDefault()}
               onClick={(event) => {
                 let mode: PickMode = 'one';
@@ -150,7 +154,7 @@ export function EntryGrid({
               <div style={{ height: picture - 8 }}>
                 <Thumb root={root} entry={entry} className="size-full rounded-row bg-stage" />
               </div>
-              <p className="truncate px-1 pt-2">{entry.name}</p>
+              <p className="truncate px-1 pt-2">{nickname ?? entry.name}</p>
               <p className="truncate text-small text-muted numbers">
                 {entry.kind === 'folder' ? `${entry.items ?? 0} items` : formatSize(entry.size)}
               </p>

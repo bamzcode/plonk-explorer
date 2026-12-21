@@ -4,12 +4,15 @@ import { describe, kindOf } from '../lib/describe';
 import { isEdited } from '../lib/edits';
 import { formatOffset, formatSize } from '../lib/format';
 import type { Entry } from '../lib/fs';
+import { fileKey, matchesLabel } from '../lib/labels';
 import { type Column, DataTable, Mono, NameCell, type PickMode } from './DataTable';
 import { EntryGrid } from './EntryGrid';
 import { EntryLead } from './EntryIcon';
+import { TagRun, TagsMenu } from './LabelDialog';
 import type { ListLook } from './Toolbar';
 import { EditedDot, PageHead, Select } from './ui';
 import { useEdits } from './useEdits';
+import { useLabels } from './useLabels';
 
 /** The type each list was last narrowed to, to find it so again after a look at one of its files. */
 const keptTypes = new Map<string, string>();
@@ -53,6 +56,8 @@ export function FilesPage({
   empty: ReactNode;
 }) {
   const edits = useEdits();
+  const labels = useLabels();
+  const labelOf = (entry: Entry) => labels.files[fileKey(root, entry)];
   const [type, setType] = useState(keptTypes.get(listKey) ?? 'all');
   useEffect(() => setType(keptTypes.get(listKey) ?? 'all'), [listKey]);
   // Typing stays quick over hundreds of thousands of files: the list follows when it can.
@@ -70,9 +75,10 @@ export function FilesPage({
     () =>
       entries.filter(
         (entry) =>
-          (type === 'all' || kindOf(entry).label === type) && (!needle || entry.name.toLowerCase().includes(needle)),
+          (type === 'all' || kindOf(entry).label === type) &&
+          matchesLabel(needle, entry.name, labels.files[fileKey(root, entry)]),
       ),
-    [entries, type, needle],
+    [entries, type, needle, labels, root],
   );
   useEffect(() => onShown(visible.length), [visible.length, listKey]);
 
@@ -83,14 +89,32 @@ export function FilesPage({
       id: 'name',
       label: 'Name',
       width: 'minmax(200px,1.25fr)',
-      sort: (entry) => entry.name,
-      cell: (entry) => (
-        <NameCell lead={<EntryLead root={root} entry={entry} />} after={isEdited(edits, entry) && <EditedDot />}>
-          <span className={entry.kind === 'resource' && entry.name.startsWith('0x') ? 'text-muted' : ''}>
-            {entry.name}
-          </span>
-        </NameCell>
-      ),
+      sort: (entry) => labelOf(entry)?.nickname ?? entry.name,
+      cell: (entry) => {
+        const label = labelOf(entry);
+        return (
+          <NameCell
+            lead={<EntryLead root={root} entry={entry} />}
+            after={
+              <>
+                {label && <TagRun tags={label.tags} />}
+                {isEdited(edits, entry) && <EditedDot />}
+              </>
+            }
+          >
+            {label?.nickname ? (
+              <span title={entry.name}>
+                {label.nickname}
+                <span className="ml-2 text-small text-muted">{entry.name}</span>
+              </span>
+            ) : (
+              <span className={entry.kind === 'resource' && entry.name.startsWith('0x') ? 'text-muted' : ''}>
+                {entry.name}
+              </span>
+            )}
+          </NameCell>
+        );
+      },
     },
     {
       id: 'size',
@@ -189,6 +213,7 @@ export function FilesPage({
   return (
     <main aria-label={title} className="flex min-w-0 flex-1 flex-col">
       <PageHead title={title} note={note} filter={filter} onFilter={onFilter} placeholder="Filter">
+        <TagsMenu onFilter={onFilter} />
         {types.length > 1 && (
           <Select
             label="Type"

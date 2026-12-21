@@ -135,6 +135,33 @@ function dressed({ name, pieces, hair, body = [], clip = null, bones = false }: 
   });
 }
 
+/**
+ * A physics skeleton as the game stores some: the bones, and a flat 32-triangle square without a texture in place of
+ * a body.
+ */
+const skeletonWithStandIn = (name: string) =>
+  writeGlb(`/cache/${name}.glb`, () => {
+    const whole = person({ build: 'woman', skin: '#b9794f', wear: [], hair: [] });
+    const skinned = whole.children.find((child): child is THREE.SkinnedMesh => child instanceof THREE.SkinnedMesh);
+    for (const child of whole.children.slice()) if (child instanceof THREE.Mesh) whole.remove(child);
+    if (!skinned) return whole;
+    const square = new THREE.PlaneGeometry(4, 4, 4, 4).rotateX(-Math.PI / 2);
+    const count = square.getAttribute('position').count;
+    square.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array<number>(count * 4).fill(0), 4));
+    square.setAttribute(
+      'skinWeight',
+      new THREE.Float32BufferAttribute(
+        Array.from({ length: count * 4 }, (_, index) => (index % 4 === 0 ? 1 : 0)),
+        4,
+      ),
+    );
+    const stand = new THREE.SkinnedMesh(square, new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    stand.name = 'placeholder';
+    whole.add(stand);
+    stand.bind(skinned.skeleton, new THREE.Matrix4());
+    return whole;
+  });
+
 /** What a piece of clothing is shown on: nobody. */
 const garment = (name: string) => {
   const found = wornOf(name);
@@ -284,6 +311,9 @@ function listText(name: string): string {
 }
 
 const numberOf = (value: unknown) => (typeof value === 'number' ? value : 0);
+/** Music and the sea are in stereo; talking and effects in mono. */
+const channelsOf = (sound: string) => (/song|bed|jingle|waves|crickets/.test(sound) ? 2 : 1);
+
 const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 
 const textAt = (path: string) => texts[path.slice(ROOT.length + 1).replaceAll('\\', '/')];
@@ -425,7 +455,29 @@ const answers: Record<string, (args: Args) => unknown> = {
   model_preview({ path }) {
     const { name = 'crate' } =
       rowAt(textOf(path)) ?? wornAt(Number.parseInt(textOf(path).split('#')[1] ?? '', 16)) ?? {};
+    if (name.endsWith('_skeleton')) return skeletonWithStandIn(name);
     return wornOf(name) ? garment(name) : modelPath(name);
+  },
+  model_clip: ({ clip }) => dressed({ name: 'mara', pieces: [], hair: [], clip: textOf(clip) || 'idle', bones: true }),
+  linked_part_list({ path }) {
+    const name = rowAt(textOf(path))?.name ?? '';
+    const who = Object.keys(people).find((person) => name.startsWith(`${person}_`));
+    if (!who) return null;
+    const sex = people[who]?.build === 'man' ? 'mr1' : 'fr1';
+    const worn = outfitsOf(who)[0]?.pieces.map(({ offset }) => offset) ?? [];
+    return {
+      character: who,
+      own: null,
+      parts: clothes
+        .filter(({ fit }) => fit === sex)
+        .map(({ offset, name: part, slot, label }) => ({
+          offset,
+          name: part,
+          group: slot,
+          label: `${label} ${part.slice(-3)}`,
+          default: worn.includes(offset),
+        })),
+    };
   },
   model_materials: () => [],
   object_preview: () => null,
@@ -550,19 +602,26 @@ const answers: Record<string, (args: Args) => unknown> = {
       clip: 'idle',
     }),
   audio_bank_list: () =>
-    banks.map(({ id, name, streams }) => ({
-      id,
-      name,
-      streams: streams.length,
-      seconds: streams.reduce((sum, [, seconds]) => sum + seconds, 0),
-      size: Math.round(streams.reduce((sum, [, seconds]) => sum + seconds, 0) * 44100),
-    })),
+    banks.map(({ id, name, streams }) => {
+      const mono = streams.filter(([sound]) => channelsOf(sound) === 1).length;
+      return {
+        id,
+        name,
+        streams: streams.length,
+        seconds: streams.reduce((sum, [, seconds]) => sum + seconds, 0),
+        size: Math.round(streams.reduce((sum, [, seconds]) => sum + seconds, 0) * 44100),
+        shortest: Math.min(...streams.map(([, seconds]) => seconds)),
+        longest: Math.max(...streams.map(([, seconds]) => seconds)),
+        mono,
+        stereo: streams.length - mono,
+      };
+    }),
   audio_stream_list: ({ bank }) =>
     (banks.find(({ id }) => id === bank)?.streams ?? []).map(([name, seconds]) => ({
       id: formatHash(joaat(name)),
       name,
       seconds,
-      channels: 1,
+      channels: channelsOf(name),
       layout: 'pcm16',
       playable: true,
     })),

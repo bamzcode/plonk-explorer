@@ -65,3 +65,18 @@ export function characterPreview(
     skeletonOnly: clip?.skeletonOnly ?? false,
   });
 }
+
+/** The other parts named after the same character or animal as a model: a head's eyes, hair and teeth. */
+export type LinkedParts = {
+  /** The character or animal they make up: the name {@link characterPreview} takes. */
+  character: string;
+  /** The model itself among them, when it is one of the parts. */
+  own: number | null;
+  /** Every part but the model itself; parts of one group replace each other. */
+  parts: CharacterPart[];
+};
+
+/** The parts linked to the model resource at `path`, or null when it has none. */
+export function linkedParts(root: string, path: string): Promise<LinkedParts | null> {
+  return invoke<LinkedParts | null>('linked_part_list', { root, path });
+}

@@ -193,6 +193,7 @@ const contents: Record<string, [type: string, kilobytes: number, names: string[]
         'sandals_fr1_001',
       ],
     ],
+    ['Fragment', 40, ['mara_skeleton']],
     ['Texture Dictionary', 6400, ['mara_diff_000', 'dex_diff_000', 'fabric_palms', 'fabric_denim']],
     ['Metadata', 52, ['surfvan_configs', 'drover_configs', 'corso_configs']],
   ],

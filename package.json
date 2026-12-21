@@ -1,6 +1,6 @@
 {
   "name": "plonk-explorer",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "private": true,
   "description": "Open-source data-mining toolkit for RAGE-engine game files: browse RPF archives, view models, catalog vehicles, weapons and missions",
   "license": "GPL-3.0-only",

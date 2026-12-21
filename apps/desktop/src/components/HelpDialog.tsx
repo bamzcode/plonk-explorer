@@ -36,7 +36,10 @@ const words: [string, string][] = [
   ['Archive', 'One big file that holds many, ending in .rpf. It opens like a folder.'],
   ['0x…', 'A file whose name is not known. It goes by its place in the archive.'],
   ['Hash', 'A number made from a name. The game uses these in place of most names.'],
-  ['Moving model', 'A model with parts that move or break: vehicles, doors. Called a fragment by modders.'],
+  [
+    'Moving model',
+    'A model with parts that move or break: vehicles, doors, the skeletons of animals. Called a fragment by modders.',
+  ],
   ['Texture', 'A picture wrapped around a model.'],
   ['Detail levels', 'Simpler copies of a model, shown from further away. Also called LODs.'],
   ['mods folder', 'Where your changes are saved. The game needs a mod loader to read it.'],

@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use plonk_formats::characters::{
-    CHARACTER_PARTS, Character, CharacterParts, character_glb, character_list, character_parts, prepare_outfits,
+    CHARACTER_PARTS, Character, CharacterParts, LinkedParts, character_glb, character_list, character_parts,
+    linked_parts, prepare_outfits,
 };
 use tauri::AppHandle;
 
@@ -49,6 +50,17 @@ pub async fn character_part_list(app: AppHandle, root: PathBuf, name: String) ->
     let root = index::canonical_root(&root)?;
     let work = index::work_dir(&app)?;
     blocking(move || character_parts(&root, &work, &name)).await
+}
+
+/// The parts linked to the model resource at `path` (a head's eyes, hair and teeth), or null when it has none.
+#[tauri::command]
+pub async fn linked_part_list(app: AppHandle, root: PathBuf, path: String) -> Result<Option<LinkedParts>, String> {
+    let work = index::work_dir(&app)?;
+    blocking(move || {
+        let (root, relative, offset) = crate::model::resource_of(&root, &path)?;
+        linked_parts(&root, &work, &relative, offset)
+    })
+    .await
 }
 
 /// The GLB of character `name` wearing `parts` (offsets), or its default look when `parts` is null; with a clip

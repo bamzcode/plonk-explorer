@@ -29,3 +29,11 @@ export type MaterialReport = { index: number; shader: string; class: string | nu
 export function modelMaterials(glb: string): Promise<MaterialReport[]> {
   return invoke<MaterialReport[]>('model_materials', { glb });
 }
+
+/**
+ * The skeleton of the model resource at `path` alone, with clip `clip` of the clip set `dictionary` as its
+ * animation: a GLB to play on the model's own (its joints are the model's bones, by name).
+ */
+export function modelClip(root: string, path: string, dictionary: string, clip: string): Promise<string> {
+  return invoke<string>('model_clip', { root, path, dictionary, clip });
+}

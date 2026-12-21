@@ -2967,7 +2967,7 @@ dependencies = [
 
 [[package]]
 name = "plonk-engine"
-version = "1.1.7"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "flate2",
@@ -2975,7 +2975,7 @@ dependencies = [
 
 [[package]]
 name = "plonk-explorer"
-version = "1.1.7"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "dunce",
@@ -2994,7 +2994,7 @@ dependencies = [
 
 [[package]]
 name = "plonk-formats"
-version = "1.1.7"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "flate2",
@@ -3008,7 +3008,7 @@ dependencies = [
 
 [[package]]
 name = "plonk-index"
-version = "1.1.7"
+version = "1.2.0"
 dependencies = [
  "anyhow",
  "plonk-formats",
@@ -3877,7 +3877,6 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 [[package]]
 name = "sixng-core"
 version = "0.8.0"
-source = "git+https://github.com/holdmysocks/SixNG?rev=e46a7f81053ced73e253cb693bde383efe86aa3f#e46a7f81053ced73e253cb693bde383efe86aa3f"
 dependencies = [
  "anyhow",
  "bcpack-rs",

@@ -79,15 +79,17 @@ export function ModelThumb({
       )}
       {stats && (
         <div className="absolute inset-x-2.5 bottom-2 flex items-center gap-3">
-          <Segmented
-            label="Look"
-            options={looks}
-            value={mode}
-            onChange={(next) => {
-              setMode(next);
-              handle?.setMode(next);
-            }}
-          />
+          {!stats.standIn && (
+            <Segmented
+              label="Look"
+              options={looks}
+              value={mode}
+              onChange={(next) => {
+                setMode(next);
+                handle?.setMode(next);
+              }}
+            />
+          )}
           <TurnSlider handle={handle} className="flex-1" />
         </div>
       )}

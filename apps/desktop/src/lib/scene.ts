@@ -18,6 +18,13 @@ export type ModelStats = {
   missingTextures: string[];
   /** The GLB's animations (clips), playable with the handle. */
   animations: { name: string; duration: number }[];
+  /** Bones of its skeleton (0 without one). */
+  bones: number;
+  /**
+   * Its only mesh is a flat stand-in on a skeleton (an animal's or a ragdoll's physics skeleton): the bones are drawn
+   * instead, and its size is theirs.
+   */
+  standIn: boolean;
 };
 
 /**
@@ -134,22 +141,109 @@ function boundsOf(object: THREE.Object3D): THREE.Box3 {
   return box.isEmpty() ? new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5)) : box;
 }
 
+/** The bones of `object`'s skeleton (joints of a skin), in tree order. */
+function bonesOf(object: THREE.Object3D): THREE.Bone[] {
+  const bones: THREE.Bone[] = [];
+  object.traverse((node) => {
+    if (node instanceof THREE.Bone) bones.push(node);
+  });
+  return bones;
+}
+
+/** Bounds of the joints alone. */
+function jointBounds(bones: THREE.Object3D[]): THREE.Box3 {
+  const box = new THREE.Box3();
+  for (const bone of bones) box.expandByPoint(bone.getWorldPosition(new THREE.Vector3()));
+  return box;
+}
+
+/** How many meshes `object` has, and their triangles. */
+function meshCount(object: THREE.Object3D): { meshes: number; triangles: number } {
+  let meshes = 0;
+  let triangles = 0;
+  object.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    meshes += 1;
+    const geometry: unknown = node.geometry;
+    if (!(geometry instanceof THREE.BufferGeometry)) return;
+    triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+  });
+  return { meshes, triangles };
+}
+
 /**
- * Lines from each joint to its parent, for a skeleton without meshes (a clip exported on its own): the bones the
- * animation moves. `update` follows the joints each frame.
+ * The bones of a skinned model whose meshes are only a stand-in for a body: few triangles, no texture and flat (the
+ * physics skeleton of an animal or a ragdoll carries a 32-triangle square). Null for any other model.
  */
-function jointLines(root: THREE.Object3D): { lines: THREE.LineSegments; update: () => void } {
+export function standInBones(object: THREE.Object3D, textures: number): THREE.Bone[] | null {
+  const bones = bonesOf(object);
+  const { triangles } = meshCount(object);
+  if (bones.length < 2 || textures > 0 || triangles === 0 || triangles > 256) return null;
+  object.updateMatrixWorld(true);
+  const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+  const longest = Math.max(size.x, size.y, size.z);
+  return longest > 0 && Math.min(size.x, size.y, size.z) < longest * 0.01 ? bones : null;
+}
+
+/** A round dot, for the joints. */
+let dot: THREE.Texture | null = null;
+function dotTexture(): THREE.Texture {
+  if (dot) return dot;
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 32;
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = '#ffffff';
+    context.beginPath();
+    context.arc(16, 16, 14, 0, Math.PI * 2);
+    context.fill();
+  }
+  dot = new THREE.CanvasTexture(canvas);
+  return dot;
+}
+
+/**
+ * Lines from each joint to its parent and a dot on each joint: the bones an animation moves, for a skeleton without
+ * meshes (a clip exported on its own) or with a stand-in for one. `update` follows the joints each frame.
+ */
+export function jointLines(root: THREE.Object3D): { lines: THREE.Group; update: () => void; dispose: () => void } {
   const pairs: [THREE.Object3D, THREE.Object3D][] = [];
+  const bones = bonesOf(root);
+  // A skin's joints are bones; a skeleton exported alone may have plain nodes.
+  const joints: THREE.Object3D[] = bones.length > 0 ? bones : [];
   root.traverse((node) => {
-    if (node !== root && node.parent && node.parent !== root) pairs.push([node.parent, node]);
+    if (bones.length > 0) {
+      if (node instanceof THREE.Bone && node.parent instanceof THREE.Bone) pairs.push([node.parent, node]);
+    } else if (node !== root && node.parent && node.parent !== root) {
+      pairs.push([node.parent, node]);
+      joints.push(node);
+    }
   });
   const positions = new Float32Array(pairs.length * 6);
   const geometry = new THREE.BufferGeometry();
   const attribute = new THREE.BufferAttribute(positions, 3);
   geometry.setAttribute('position', attribute);
   const material = new THREE.LineBasicMaterial({ color: token('--app-accent'), depthTest: false, transparent: true });
-  const lines = new THREE.LineSegments(geometry, material);
-  lines.renderOrder = 1;
+  const segments = new THREE.LineSegments(geometry, material);
+  const dots = new Float32Array(joints.length * 3);
+  const dotGeometry = new THREE.BufferGeometry();
+  const dotAttribute = new THREE.BufferAttribute(dots, 3);
+  dotGeometry.setAttribute('position', dotAttribute);
+  const dotMaterial = new THREE.PointsMaterial({
+    color: token('--app-accent'),
+    map: dotTexture(),
+    alphaTest: 0.5,
+    size: 7,
+    sizeAttenuation: false,
+    depthTest: false,
+    transparent: true,
+  });
+  const points = new THREE.Points(dotGeometry, dotMaterial);
+  const lines = new THREE.Group();
+  lines.add(segments, points);
+  segments.renderOrder = 1;
+  points.renderOrder = 2;
   const point = new THREE.Vector3();
   function update() {
     root.updateMatrixWorld(true);
@@ -157,11 +251,20 @@ function jointLines(root: THREE.Object3D): { lines: THREE.LineSegments; update: 
       parent.getWorldPosition(point).toArray(positions, index * 6);
       child.getWorldPosition(point).toArray(positions, index * 6 + 3);
     });
+    joints.forEach((joint, index) => joint.getWorldPosition(point).toArray(dots, index * 3));
     attribute.needsUpdate = true;
+    dotAttribute.needsUpdate = true;
     geometry.computeBoundingSphere();
+    dotGeometry.computeBoundingSphere();
   }
   update();
-  return { lines, update };
+  function dispose() {
+    geometry.dispose();
+    material.dispose();
+    dotGeometry.dispose();
+    dotMaterial.dispose();
+  }
+  return { lines, update, dispose };
 }
 
 /** Materials the other modes swap in, made once per scene. */
@@ -394,8 +497,10 @@ export function mountScene(
   const unlit = new Map<THREE.Material, THREE.MeshBasicMaterial>();
   let mode: RenderMode = 'lit';
   let gridOn = false;
-  /** The bones drawn for a model without meshes. */
-  let joints: { lines: THREE.LineSegments; update: () => void } | null = null;
+  /** The bones drawn for a model without meshes, or with a stand-in for them. */
+  let joints: ReturnType<typeof jointLines> | null = null;
+  /** The bones that stand for the model, when its meshes are a stand-in: the view is framed on them. */
+  let shownBones: THREE.Bone[] | null = null;
 
   function apply() {
     for (const [mesh, own] of originals) {
@@ -429,7 +534,7 @@ export function mountScene(
   /** Stands the camera in `direction` from the middle of the model, the whole of it in view. */
   function standAt(direction: THREE.Vector3) {
     if (!model) return;
-    const size = boundsOf(model).getSize(new THREE.Vector3());
+    const size = (shownBones ? jointBounds(shownBones) : boundsOf(model)).getSize(new THREE.Vector3());
     const radius = Math.max(size.length() / 2, 0.05);
     const distance = distanceFor(radius);
     camera.near = distance / 400;
@@ -469,8 +574,18 @@ export function mountScene(
     (gltf) => {
       if (disposed) return;
       model = gltf.scene;
+      const { meshes, triangles } = meshCount(model);
+      const bones = bonesOf(model);
+      shownBones = standInBones(model, gltf.textures);
+      const standIn = shownBones !== null;
+      if (standIn) {
+        model.traverse((object) => {
+          if (object instanceof THREE.Mesh) object.visible = false;
+        });
+      }
       // Centre on the origin, standing on the ground.
-      const box = boundsOf(model);
+      model.updateMatrixWorld(true);
+      const box = shownBones ? jointBounds(shownBones) : boundsOf(model);
       const centre = box.getCenter(new THREE.Vector3());
       model.position.set(-centre.x, -box.min.y, -centre.z);
       scene.add(model);
@@ -514,16 +629,7 @@ export function mountScene(
         controls.update();
       }
 
-      let meshes = 0;
-      let triangles = 0;
-      model.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return;
-        meshes += 1;
-        const geometry: unknown = object.geometry;
-        if (!(geometry instanceof THREE.BufferGeometry)) return;
-        triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
-      });
-      if (meshes === 0) {
+      if (meshes === 0 || standIn) {
         joints = jointLines(model);
         scene.add(joints.lines);
       }
@@ -542,6 +648,8 @@ export function mountScene(
           name: clip.name || `animation ${index + 1}`,
           duration: clip.duration,
         })),
+        bones: bones.length,
+        standIn,
       });
     },
     (error: unknown) => !disposed && onError(error),
@@ -654,8 +762,7 @@ export function mountScene(
       shadowGround.geometry.dispose();
       shadowGround.material.dispose();
       sun.dispose();
-      joints?.lines.geometry.dispose();
-      if (joints && joints.lines.material instanceof THREE.Material) joints.lines.material.dispose();
+      joints?.dispose();
       controls.dispose();
       for (const [mesh, own] of originals) {
         const geometry: unknown = mesh.geometry;

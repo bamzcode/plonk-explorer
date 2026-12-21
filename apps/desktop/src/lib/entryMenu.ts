@@ -29,6 +29,8 @@ export type EntryActions = {
   favourite: { on: boolean; toggle: () => void } | null;
   exportIt: (() => void) | null;
   replace: (() => void) | null;
+  /** Gives it a nickname and tags. */
+  label: () => void;
   search: (query: string) => void;
 };
 
@@ -43,6 +45,7 @@ export function entryMenu(entry: Entry, actions: EntryActions): MenuItem[] {
     const { on, toggle } = actions.favourite;
     items.push({ label: on ? 'Remove from favourites' : 'Add to favourites', run: toggle });
   }
+  items.push({ label: 'Nickname and tags…', run: actions.label });
   if (actions.exportIt) items.push({ label: 'Export…', run: actions.exportIt });
   if (actions.replace) items.push({ label: 'Replace with a file…', run: actions.replace });
   items.push({ separator: 'open' });

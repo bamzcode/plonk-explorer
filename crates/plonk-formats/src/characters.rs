@@ -304,6 +304,78 @@ pub fn character_parts(game_root: &Path, work_dir: &Path, name: &str) -> Result<
     })
 }
 
+/// The other parts the game names after the same character or animal as one model: a head's eyes, hair and teeth,
+/// an animal skeleton's body. Parts of one `group` replace each other.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkedParts {
+    /// The character or animal they make up (`hc_cs_kyle`, `crm_whale_humpback_m_02`): the name
+    /// [`character_glb`] takes.
+    pub character: String,
+    /// The model itself among them, when it is a part (not an animal's skeleton).
+    pub own: Option<u64>,
+    /// Every part but the model itself, by group.
+    pub parts: Vec<CharacterPart>,
+}
+
+/// The character or animal a model of `packs.rpf` named `name` belongs to: the animal root of an animal's part or
+/// skeleton (`crm_whale_humpback_m_00_body_00` → `crm_whale_humpback_m_00`), the name prefix of a person's part
+/// (`hc_cs_kyle_head_mr1_000` → `hc_cs_kyle`).
+fn owner_of(name: &str) -> Option<String> {
+    let name = name.to_ascii_lowercase();
+    if outfit::is_animal(&name) {
+        let tokens: Vec<&str> = name.split('_').collect();
+        let end = tokens
+            .iter()
+            .position(|token| token.len() == 2 && token.bytes().all(|byte| byte.is_ascii_digit()))?;
+        return Some(tokens[..=end].join("_"));
+    }
+    outfit::outfit_prefix(&name)
+}
+
+/// The parts linked to the model at `offset` in `archive_id`, or `None` when it is no part of a character or animal
+/// of `packs.rpf`, or nothing else is named after its owner.
+pub fn linked_parts(game_root: &Path, work_dir: &Path, archive_id: &str, offset: u64) -> Result<Option<LinkedParts>> {
+    let archive_id = archive_id.replace('\\', "/");
+    if !archive_id.eq_ignore_ascii_case(CHARACTER_PARTS) && !archive_id.ends_with(&format!("/{CHARACTER_PARTS}")) {
+        return Ok(None);
+    }
+    let (_, index) = parts_index(game_root, work_dir, |_, _, _| {})?;
+    let Some(name) = index
+        .entries
+        .iter()
+        .find(|entry| entry.off == offset)
+        .and_then(|entry| entry.name.clone())
+    else {
+        return Ok(None);
+    };
+    let Some(character) = owner_of(&name) else {
+        return Ok(None);
+    };
+    let name = name.to_ascii_lowercase();
+    let mut own = None;
+    let mut parts = Vec::new();
+    for option in options_of(&index, &character) {
+        // A part is stored once per detail level under one name: any copy is the model itself.
+        if option.off == offset || option.name.eq_ignore_ascii_case(&name) {
+            own = Some(option.off);
+            continue;
+        }
+        parts.push(CharacterPart {
+            offset: option.off,
+            name: option.name,
+            group: option.group,
+            label: option.label,
+            default: option.default,
+        });
+    }
+    if parts.is_empty() {
+        return Ok(None);
+    }
+    parts.sort_by(|a, b| (&a.group, !a.default, &a.label).cmp(&(&b.group, !b.default, &b.label)));
+    Ok(Some(LinkedParts { character, own, parts }))
+}
+
 /// An animation clip to play on a character: `(dictionary name, clip name)`.
 pub type ClipChoice<'a> = (&'a str, &'a str);
 
@@ -491,6 +563,21 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join(CHARACTER_PARTS), fixtures::archive().0).unwrap();
         root
+    }
+
+    #[test]
+    fn finds_whose_part_a_model_is() {
+        assert_eq!(
+            owner_of("crm_whale_humpback_m_00_body_00").as_deref(),
+            Some("crm_whale_humpback_m_00")
+        );
+        assert_eq!(
+            owner_of("crm_whale_humpback_m_02").as_deref(),
+            Some("crm_whale_humpback_m_02")
+        );
+        assert_eq!(owner_of("hc_cs_kyle_head_mr1_000_r").as_deref(), Some("hc_cs_kyle"));
+        assert_eq!(owner_of("tshirtcrewneck_mr1_004_u"), None);
+        assert_eq!(owner_of("char_bipedbounds_male_kylemonster_secmo_core"), None);
     }
 
     #[test]

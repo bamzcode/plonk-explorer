@@ -3,6 +3,36 @@
 Each version is a git tag (`vX.Y.Z`). Every update raises it: the patch for a fix or a small change, the minor version for
 a new feature, the major version for an overhaul.
 
+## 1.2.0 (2026-12-22)
+
+- Moving models: a physics skeleton (an animal's, a ragdoll's), whose only mesh is a flat placeholder square, is shown
+  as its bones, in the 3D view and in its picture in the list. **Moves** plays the game's animations on the bones of
+  any moving model with a skeleton: the sets named like it first, any other by search.
+- Linked parts: a model that is part of a character or an animal (a head, an animal's body) can show the other parts
+  named after it (eyes, hair, clothes, an animal's body on its skeleton), each turned on or off, put together on one
+  skeleton.
+- The 3D view opens one panel at a time (Surfaces, Linked parts, Moves).
+- Moves can be shown on a character or an animal instead of the bare bones (**Shown on**): the one the model is a part
+  of and those named like it first. The character is put together once and each move is played on it.
+- Nicknames and tags: any file or sound can be given a nickname, shown in place of its name with its own name beside it,
+  and tags. The filter finds nicknames and tags, and `#radio` finds what is tagged radio. **Tags** lists the tags in use,
+  and shares them as a file (`plonk-tags.json`) or adds someone else's: their tags join yours, and their nicknames fill
+  in where you gave none. A file is known by its path from the game folder and a sound by its bank and id, so tags
+  carry from one copy of the game to another.
+- Audio: banks sort by name, longest sound, total length or number of sounds. **Filters** narrows the banks and the
+  sounds by length (under 10 seconds to over 5 minutes) and by mono or stereo; each bank says how long its longest
+  sound is and how many of its sounds are mono or stereo.
+- Audio: **Sounds like** finds speech or music. The game's files do not say, so the sounds of the bank opened are
+  listened to, once (pauses and syllable rhythm for speech, a steady tone for music), and the guess is shown in the
+  Kind column.
+- Vehicles: bicycles, wheelchairs and other thin wheels are no longer drawn with car-wide tyres. A wheel takes the width
+  of its collision disc when that is much narrower than its rim and tyre models.
+- Vehicles: a vehicle whose model file has no readable name is listed by a name the game's own words give it, checked
+  against its hash (the Whiffler bus as `bus`), instead of only its hash. Its message says what its model should be
+  called; its 3D model still cannot be shown.
+- SixNG's library is now part of the repository (`vendor/sixng-core`), with Plonk Explorer's changes listed in its
+  `CHANGES.md`.
+
 ## 1.1.7 (2026-12-20)
 
 - Vehicles: opening a vehicle no longer says "This model cannot be shown" for every one. The list is now built with the

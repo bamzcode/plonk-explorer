@@ -14,6 +14,7 @@ import { Guard } from './components/Guard';
 import { HashDialog } from './components/HashDialog';
 import { HelpDialog } from './components/HelpDialog';
 import { HomePage } from './components/HomePage';
+import { LabelDialog } from './components/LabelDialog';
 import { ManyPane } from './components/ManyPane';
 import { ScanPanel } from './components/ScanPanel';
 import { SearchPalette } from './components/SearchPalette';
@@ -45,6 +46,7 @@ import {
 import { formatSize } from './lib/format';
 import { type Entry, isArchivePath, type Listing, listDir } from './lib/fs';
 import { searchIndex } from './lib/index';
+import { fileKey } from './lib/labels';
 import type { Interior } from './lib/map';
 import { modFileName } from './lib/modName';
 import {
@@ -100,6 +102,7 @@ type Over =
   | { kind: 'hash' }
   | { kind: 'search'; query: string }
   | { kind: 'export'; entries: Entry[] }
+  | { kind: 'label'; entry: Entry }
   | { kind: 'turnOn' }
   /** Unsaved changes are in the way of `then`. */
   | { kind: 'unsaved'; then: () => void };
@@ -413,6 +416,7 @@ export function App() {
       favourite: { on: isFavourite(entry), toggle: () => favour(entry) },
       exportIt: entry.kind === 'resource' ? () => setOver({ kind: 'export', entries: many }) : null,
       replace: editing && !isList(entry) ? () => void replace(entry) : null,
+      label: () => setOver({ kind: 'label', entry }),
       search: (query) => void runSearch(query),
     });
   }
@@ -801,6 +805,7 @@ export function App() {
                       onExport={() => setOver({ kind: 'export', entries: [selected] })}
                       favourite={{ on: isFavourite(selected), toggle: () => favour(selected) }}
                       menu={menuOf(selected)}
+                      onLabel={() => setOver({ kind: 'label', entry: selected })}
                     />
                   </Guard>
                 )}
@@ -824,6 +829,9 @@ export function App() {
       {over?.kind === 'help' && <HelpDialog onClose={close} />}
       {over?.kind === 'hash' && root && <HashDialog root={root} onClose={close} />}
       {over?.kind === 'export' && root && <ExportDialog root={root} entries={over.entries} onClose={close} />}
+      {over?.kind === 'label' && root && (
+        <LabelDialog kind="files" labelKey={fileKey(root, over.entry)} name={over.entry.name} onClose={close} />
+      )}
       {over?.kind === 'search' && root && (
         <SearchPalette
           root={root}

@@ -29,6 +29,12 @@ pub struct AudioBank {
     /// Streams that hold sound, and their length together.
     pub streams: usize,
     pub seconds: f64,
+    /// The shortest and the longest of its sounds, in seconds.
+    pub shortest: f64,
+    pub longest: f64,
+    /// How many of its sounds are mono, and how many have two channels or more.
+    pub mono: usize,
+    pub stereo: usize,
 }
 
 /// One stream of a bank.
@@ -161,12 +167,20 @@ pub fn audio_banks(
         .banks
         .iter()
         .filter(|bank| bank.streams.iter().any(|stream| stream.layout != "none"))
-        .map(|bank| AudioBank {
-            id: format!("{:x}", bank.off),
-            name: bank_names.get(&bank.off).cloned(),
-            size: bank.size,
-            streams: bank.streams.iter().filter(|stream| stream.layout != "none").count(),
-            seconds: bank.seconds(),
+        .map(|bank| {
+            let sounds = || bank.streams.iter().filter(|stream| stream.layout != "none");
+            let mono = sounds().filter(|stream| stream.channels <= 1).count();
+            AudioBank {
+                id: format!("{:x}", bank.off),
+                name: bank_names.get(&bank.off).cloned(),
+                size: bank.size,
+                streams: sounds().count(),
+                seconds: bank.seconds(),
+                shortest: sounds().map(|stream| stream.seconds()).fold(f64::INFINITY, f64::min),
+                longest: sounds().map(|stream| stream.seconds()).fold(0.0, f64::max),
+                mono,
+                stereo: sounds().count() - mono,
+            }
         })
         .collect();
     banks.sort_by(|a, b| (a.name.is_none(), &a.name).cmp(&(b.name.is_none(), &b.name)));

@@ -1,4 +1,4 @@
-import { Focus, Grid3x3, Layers } from 'lucide-react';
+import { Focus, Grid3x3, Layers, type LucideIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { isAssembly, type ModelStats, type RenderMode, type Side } from '../lib/scene';
@@ -32,8 +32,10 @@ export function modelRows(stats: ModelStats | null): PropertyRow[] {
   if (!stats) return [];
   const [width, height, depth] = stats.size;
   return [
-    ['Polygons', stats.triangles],
-    ['Parts', stats.meshes],
+    // A stand-in's square is not the model: its bones are.
+    ['Polygons', stats.standIn ? null : stats.triangles],
+    ['Bones', stats.bones > 0 ? stats.bones : null],
+    ['Parts', stats.standIn ? null : stats.meshes],
     [
       'Textures',
       stats.missingTextures.length ? `${stats.textures}, ${stats.missingTextures.length} missing` : stats.textures,
@@ -41,6 +43,14 @@ export function modelRows(stats: ModelStats | null): PropertyRow[] {
     ['Size', `${width.toFixed(2)} × ${depth.toFixed(2)} × ${height.toFixed(2)} m`],
   ];
 }
+
+/** A panel the view offers beside its own (only one is open at a time): its button, and what it shows. */
+export type ViewPanel = {
+  id: string;
+  icon: LucideIcon;
+  label: string;
+  render: (close: () => void) => ReactNode;
+};
 
 /**
  * A model in full view, to look at from everywhere. A new `path` loads under the model on screen, which stays until
@@ -56,6 +66,7 @@ export function ModelView({
   error: problem = null,
   animation = null,
   person = false,
+  panels = [],
   onStats,
 }: {
   /** Null while the first one is prepared. */
@@ -70,12 +81,17 @@ export function ModelView({
   person?: boolean;
   /** A GLB whose animations play on this model (a clip exported on its own): switching clips keeps the model. */
   animation?: string | null;
+  /** More panels, opened by their buttons among the view's own. */
+  panels?: ViewPanel[];
   onStats?: (stats: ModelStats | null) => void;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<RenderMode>('lit');
   const [grid, setGrid] = useState(false);
-  const [surfaces, setSurfaces] = useState(false);
+  /** The panel open: `surfaces`, or one of `panels`. */
+  const [open, setOpen] = useState<string | null>(null);
+  const surfaces = open === 'surfaces';
+  const extra = panels.find((panel) => panel.id === open);
   /** Several models placed together (a weapon from its parts): no single GLB to report on. */
   const assembly = path !== null && isAssembly(path);
 
@@ -126,6 +142,11 @@ export function ModelView({
             <ErrorPanel title="This model cannot be shown" error={failure} />
           </div>
         )}
+        {stats?.standIn && !notice && (
+          <p className="absolute top-3.5 left-4 z-10 text-status text-muted">
+            {stats.bones} bones · its own mesh is only a placeholder
+          </p>
+        )}
         {stats && notice && (
           <p role="alert" className="pk-pop absolute top-3 left-3 z-20 max-w-[70%] px-4 py-2.5 text-small text-danger">
             {notice}
@@ -135,6 +156,15 @@ export function ModelView({
           {tools}
           {stats && (
             <>
+              {panels.map((panel) => (
+                <ToggleIcon
+                  key={panel.id}
+                  icon={panel.icon}
+                  label={panel.label}
+                  on={open === panel.id}
+                  onClick={() => setOpen(open === panel.id ? null : panel.id)}
+                />
+              ))}
               <IconButton icon={Focus} label="Show the whole model" onClick={() => handle?.frame()} />
               <ToggleIcon
                 icon={Grid3x3}
@@ -149,26 +179,29 @@ export function ModelView({
                 icon={Layers}
                 label="Surfaces and their textures"
                 on={surfaces}
-                onClick={() => setSurfaces(!surfaces)}
+                onClick={() => setOpen(surfaces ? null : 'surfaces')}
               />
               <CaptureButtons view={() => handle?.capturable ?? null} name={title} />
             </>
           )}
         </div>
         {surfaces && stats && (
-          <MaterialsPanel glb={assembly ? null : path} handle={handle} onClose={() => setSurfaces(false)} />
+          <MaterialsPanel glb={assembly ? null : path} handle={handle} onClose={() => setOpen(null)} />
         )}
+        {stats && extra?.render(() => setOpen(null))}
         {stats && (
           <div className="absolute inset-x-2.5 bottom-2.5 flex items-center gap-4">
-            <Segmented
-              label="Look"
-              options={modes}
-              value={mode}
-              onChange={(next) => {
-                setMode(next);
-                handle?.setMode(next);
-              }}
-            />
+            {!stats.standIn && (
+              <Segmented
+                label="Look"
+                options={modes}
+                value={mode}
+                onChange={(next) => {
+                  setMode(next);
+                  handle?.setMode(next);
+                }}
+              />
+            )}
             {person && (
               <div role="group" aria-label="Look from" className="pk-seg">
                 {sides.map(([side, label]) => (

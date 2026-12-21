@@ -97,7 +97,8 @@ navigation meshes, names.
 
 ## Formats adapter
 
-`crates/plonk-formats` is the only crate that depends on `sixng-core` (pinned to one commit, without libopus). It
+`crates/plonk-formats` is the only crate that depends on `sixng-core` (one commit, copied into `vendor/sixng-core` with
+the changes its `CHANGES.md` lists, without libopus). It
 exposes its own types, so a SixNG update stops there:
 
 - `read_header(path)`: the plain part of an RPF9 header (where the data starts, announced entry count, whether the

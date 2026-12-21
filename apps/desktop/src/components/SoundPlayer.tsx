@@ -1,10 +1,10 @@
-import { Download, Pause, Play, Volume2 } from 'lucide-react';
+import { Download, Pause, Play, Tag, Volume2 } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 import { formatSeconds } from '../lib/audio';
 import { onThemeChange, token } from '../lib/theme';
 import { Spinner } from './skeleton';
-import { Button, Slider } from './ui';
+import { Button, IconButton, Slider } from './ui';
 
 const BARS = 240;
 
@@ -30,6 +30,7 @@ export function SoundPlayer({
   url,
   error,
   onSave,
+  onLabel,
 }: {
   name: string;
   note: string;
@@ -37,6 +38,8 @@ export function SoundPlayer({
   url: string | null;
   error: string | null;
   onSave: () => void;
+  /** Gives it a nickname and tags. */
+  onLabel?: () => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -144,10 +147,15 @@ export function SoundPlayer({
             {playing ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium select-text">{name}</p>
+            <div className="flex min-w-0 items-center gap-1">
+              <p className="truncate font-medium select-text" title={name}>
+                {name}
+              </p>
+              {onLabel && <IconButton icon={Tag} size={15} label="Nickname and tags" onClick={onLabel} />}
+            </div>
             <p className="truncate text-small text-muted">{note}</p>
           </div>
-          <span className="flex w-[130px] items-center gap-2.5 text-muted">
+          <span className="flex w-[110px] items-center gap-2.5 text-muted">
             <Volume2 size={17} aria-hidden />
             <Slider label="Volume" value={volume} min={0} max={1} step={0.02} onChange={setVolume} className="flex-1" />
           </span>

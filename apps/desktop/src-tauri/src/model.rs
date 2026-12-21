@@ -4,15 +4,17 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use plonk_formats::model::{MaterialReport, VEHICLE_MODELS, material_report, model_glb, vehicle_glb};
+use plonk_formats::animations::ANIMATIONS;
+use plonk_formats::model::{MaterialReport, VEHICLE_MODELS, material_report, model_clip_glb, model_glb, vehicle_glb};
 use tauri::AppHandle;
 
 use crate::fs::{Located, is_archive, locate};
 use crate::progress::Reporter;
 use crate::{index, scans};
 
-/// The GLB of the model at `resource` (`<archive>#<offset in hex>`), which must be inside `root`.
-fn model(root: &Path, work: &Path, resource: &str) -> Result<PathBuf> {
+/// The game folder (canonical), the archive's path relative to it and the offset of `resource`
+/// (`<archive>#<offset in hex>`), which must be inside `root`.
+pub(crate) fn resource_of(root: &Path, resource: &str) -> Result<(PathBuf, String, u64)> {
     let (archive, offset) = resource
         .rsplit_once('#')
         .with_context(|| format!("{resource} is not a resource path"))?;
@@ -23,7 +25,12 @@ fn model(root: &Path, work: &Path, resource: &str) -> Result<PathBuf> {
         "{} is not an archive",
         path.display()
     );
-    let root = dunce::canonicalize(root)?;
+    Ok((dunce::canonicalize(root)?, relative, offset))
+}
+
+/// The GLB of the model at `resource` (`<archive>#<offset in hex>`), which must be inside `root`.
+fn model(root: &Path, work: &Path, resource: &str) -> Result<PathBuf> {
+    let (root, relative, offset) = resource_of(root, resource)?;
     model_glb(&root, work, &relative, offset)
 }
 
@@ -70,6 +77,32 @@ pub async fn model_preview(app: AppHandle, root: PathBuf, path: String) -> Resul
         .await
         .map_err(|error| error.to_string())?
         .map_err(|error| format!("{error:#}"))
+}
+
+/// The skeleton of the model resource at `path` alone, with clip `clip` of the clip set `dictionary` as its
+/// animation, to play on the model's own GLB. Scans `anim.rpf` first when needed.
+#[tauri::command]
+pub async fn model_clip(
+    app: AppHandle,
+    root: PathBuf,
+    path: String,
+    dictionary: String,
+    clip: String,
+) -> Result<PathBuf, String> {
+    let work = index::work_dir(&app)?;
+    let reporter = Reporter::new(app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let (root, relative, offset) = resource_of(&root, &path)?;
+        let clips = root.join(ANIMATIONS);
+        if clips.is_file() {
+            scans::scan_reported(&clips, ANIMATIONS, &work.join("index"), &reporter)?;
+        }
+        reporter.step(format!("Putting {clip} on its bones…"));
+        model_clip_glb(&root, &work, &relative, offset, &dictionary, &clip)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| format!("{error:#}"))
 }
 
 /// The GLB file of vehicle `name` (its model name) in configuration `config`, with its wheels.

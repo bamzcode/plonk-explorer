@@ -164,6 +164,51 @@ pub fn model_glb(game_root: &Path, work_dir: &Path, archive_id: &str, offset: u6
     bail!("SixNG exported no mesh for this model")
 }
 
+/// The skeleton of the model at `offset` in `archive_id` alone, with clip `clip` of the clip set `dictionary`
+/// (`anim.rpf`) as its animation, as a GLB: its joints are the model's own bones, so the clip plays on the model's
+/// GLB. Scans `anim.rpf` first if needed; kept in `<work>/models/clips` until the archive or `anim.rpf` changes.
+pub fn model_clip_glb(
+    game_root: &Path,
+    work_dir: &Path,
+    archive_id: &str,
+    offset: u64,
+    dictionary: &str,
+    clip: &str,
+) -> Result<PathBuf> {
+    let workspace = Workspace::new(game_root, work_dir);
+    let archive = workspace.resolve(archive_id)?;
+    let index = crate::index_cache::load(&workspace.index_dir(), &archive.id)?;
+    let entry = index
+        .entries
+        .iter()
+        .find(|entry| entry.off == offset)
+        .with_context(|| format!("no resource at {offset:#x} in {archive_id}"))?;
+    anyhow::ensure!(is_model(entry), "the resource at {offset:#x} is not a model");
+    let key = format!("{}/{offset:x}/{dictionary}/{clip}", archive.id).to_ascii_lowercase();
+    let hash = key.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    let out = work_dir
+        .join("models")
+        .join("clips")
+        .join(format!(
+            "{}_{}",
+            version(&archive.path),
+            version(&game_root.join(crate::animations::ANIMATIONS))
+        ))
+        .join(format!("{hash:016x}.glb"));
+    if out.is_file() {
+        return Ok(out);
+    }
+    crate::animations::scan_animations(game_root, work_dir, |_, _, _| {})?;
+    let loaded = crate::animations::load_dictionary(game_root, work_dir, dictionary)?;
+    let found = loaded
+        .clip(clip)
+        .with_context(|| format!("no clip {clip} in {dictionary}"))?;
+    sixng_core::export::skeleton_clip_glb(&archive, entry, &loaded, found, &out)?;
+    Ok(out)
+}
+
 /// Vehicle `model` (its model name, as in the vehicle catalog) in configuration `config`, wheels fitted, as a GLB file.
 ///
 /// Scans `levels.rpf` first if needed (`progress`), and builds the vehicle tables if the catalog was not built yet.

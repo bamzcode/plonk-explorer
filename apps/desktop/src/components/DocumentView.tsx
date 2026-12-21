@@ -1,10 +1,11 @@
-import { Binary, Maximize2, Minimize2, WandSparkles, WrapText } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Binary, Boxes, Footprints, Maximize2, Minimize2, WandSparkles, WrapText } from 'lucide-react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
+import { characterPreview, linkedParts } from '../lib/characters';
 import { fileImage, filePreview, resourceImage } from '../lib/document';
 import { changeText, isEdited, readEdit } from '../lib/edits';
 import type { Entry } from '../lib/fs';
-import { modelPreview } from '../lib/model';
+import { modelClip, modelPreview } from '../lib/model';
 import { modFileName } from '../lib/modName';
 import { canPrettify, languageOf, prettify } from '../lib/prettify';
 import { metadataPreview, objectPreview, textPreview } from '../lib/resource';
@@ -14,12 +15,14 @@ import { METADATA_TYPES, MODEL_TYPES, OBJECT_TYPE, TEXT_TYPES, TEXTURE_TYPES, wh
 import { CodeView } from './CodeView';
 import { ErrorPanel } from './ErrorPanel';
 import { HexView } from './HexView';
-import { ModelView } from './ModelView';
+import { ModelView, type ViewPanel } from './ModelView';
+import { useSettled } from './preview';
 import { CodeSkeleton } from './skeleton';
 import { Stage } from './Stage';
 import { TextureView } from './TextureView';
 import { EditedDot, Segmented, ToggleIcon } from './ui';
 import { useEdits } from './useEdits';
+import { LinkedPartsPanel, MovesPanel } from './ViewerPanels';
 
 type Content =
   | { type: 'text'; text: string; truncated: boolean }
@@ -135,7 +138,20 @@ export function DocumentView({
   }
   if (content?.type === 'model') {
     const title = content.note ? `${entry.name}, ${content.note}` : entry.name;
-    return <ModelView path={content.path} title={title} tools={bytesButton} onStats={onStats} />;
+    if (content.note || entry.kind !== 'resource') {
+      return <ModelView path={content.path} title={title} tools={bytesButton} onStats={onStats} />;
+    }
+    return (
+      <FileModel
+        key={entry.path}
+        root={root}
+        entry={entry}
+        path={content.path}
+        title={title}
+        tools={bytesButton}
+        onStats={onStats}
+      />
+    );
   }
   if (content?.type === 'textures') return <TextureView root={root} entry={entry} actions={bytesButton} />;
 
@@ -246,5 +262,128 @@ export function DocumentView({
         )}
       </Stage>
     </main>
+  );
+}
+
+/**
+ * A model file of an archive in 3D, with what goes with it: the parts named after the same character or animal (a
+ * head's eyes and hair), put on with it, and for a moving model with bones, the game's moves played on them.
+ */
+/** The move played: on the character when there is one, else on the model's own bones. */
+function wornMoveOrClip(
+  wearer: string | null,
+  worn: { state: string; value?: string },
+  own: { state: string; value?: string },
+): string | null {
+  const playing = wearer ? worn : own;
+  return playing.state === 'ready' ? (playing.value ?? null) : null;
+}
+
+function FileModel({
+  root,
+  entry,
+  path,
+  title,
+  tools,
+  onStats,
+}: {
+  root: string;
+  entry: Entry;
+  path: string;
+  title: string;
+  tools: ReactNode;
+  onStats?: (stats: ModelStats | null) => void;
+}) {
+  const [stats, setStats] = useState<ModelStats | null>(null);
+  const linked = useSettled(entry.path, () => linkedParts(root, entry.path), 300);
+  const parts = linked.state === 'ready' ? linked.value : null;
+  /** The linked parts on, by group. */
+  const [chosen, setChosen] = useState<Record<string, number>>({});
+  const offsets = Object.values(chosen).sort((a, b) => a - b);
+  const together = parts && offsets.length > 0 ? [...(parts.own === null ? [] : [parts.own]), ...offsets] : null;
+  const assembled = useSettled(
+    together ? together.join(',') : '',
+    parts && together ? () => characterPreview(root, parts.character, together) : null,
+    150,
+  );
+
+  const [move, setMove] = useState<{ dictionary: string; clip: string } | null>(null);
+  const clip = useSettled(
+    move ? `${move.dictionary}/${move.clip}` : '',
+    move ? () => modelClip(root, entry.path, move.dictionary, move.clip) : null,
+    0,
+  );
+
+  /** A character the moves are shown on instead of the bones, playing the move itself. */
+  const [wearer, setWearer] = useState<string | null>(null);
+  const worn = useSettled(wearer ?? '', wearer ? () => characterPreview(root, wearer, null) : null, 150);
+  // The character is put together once; each move comes on its own, as its bones alone, and is played on it.
+  const wornMove = useSettled(
+    wearer && move ? `${wearer}|${move.dictionary}/${move.clip}` : '',
+    wearer && move ? () => characterPreview(root, wearer, null, { ...move, skeletonOnly: true }) : null,
+    0,
+  );
+
+  let shown = path;
+  if (wearer && worn.state === 'ready') shown = worn.value;
+  else if (!wearer && together && assembled.state === 'ready') shown = assembled.value;
+  let busy: string | null = null;
+  if (wearer && (worn.state === 'loading' || worn.state === 'idle')) busy = `Putting ${wearer} on it…`;
+  else if (!wearer && together && (assembled.state === 'loading' || assembled.state === 'idle')) {
+    busy = 'Putting the parts together…';
+  }
+  let banner: string | null = null;
+  if (wearer && worn.state === 'failed') banner = `${wearer} cannot be shown: ${worn.error}`;
+  else if (wearer && wornMove.state === 'failed') banner = `This move cannot be played on ${wearer}: ${wornMove.error}`;
+  else if (!wearer && together && assembled.state === 'failed') {
+    banner = `These parts cannot be put together: ${assembled.error}`;
+  } else if (!wearer && clip.state === 'failed') banner = `This move cannot be played on it: ${clip.error}`;
+
+  const panels: ViewPanel[] = [];
+  if (parts) {
+    panels.push({
+      id: 'linked',
+      icon: Boxes,
+      label: 'Linked parts',
+      render: (close) => <LinkedPartsPanel linked={parts} chosen={chosen} onChange={setChosen} onClose={close} />,
+    });
+  }
+  if (entry.typeName === 'Fragment' && (stats?.bones ?? 0) > 0) {
+    panels.push({
+      id: 'moves',
+      icon: Footprints,
+      label: 'Moves',
+      render: (close) => (
+        <MovesPanel
+          root={root}
+          name={entry.name}
+          playing={move}
+          loading={wearer ? wornMove.state === 'loading' : clip.state === 'loading'}
+          owner={parts?.character ?? null}
+          wearer={wearer}
+          onWearer={setWearer}
+          onPlay={(dictionary, name) => setMove({ dictionary, clip: name })}
+          onClose={close}
+        />
+      ),
+    });
+  }
+
+  return (
+    <ModelView
+      path={shown}
+      title={title}
+      tools={tools}
+      busy={busy}
+      banner={banner}
+      animation={wornMoveOrClip(wearer, wornMove, clip)}
+      panels={panels}
+      onStats={(next) => {
+        // The file's own model is the one described; an assembly of its parts keeps its details.
+        if (shown !== path) return;
+        setStats(next);
+        onStats?.(next);
+      }}
+    />
   );
 }

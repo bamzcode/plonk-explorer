@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { modelPreview } from './model';
 import { texturePreview } from './resource';
-import { loadGlb } from './scene';
+import { jointLines, loadGlb, standInBones } from './scene';
 
 const SIZE = 320;
 
@@ -107,6 +107,14 @@ async function drawTexture(root: string, path: string): Promise<string> {
 
 async function drawModel(root: string, path: string): Promise<string> {
   const loaded = await loadGlb(await modelPreview(root, path), []);
+  // A physics skeleton is drawn as its bones, not as the flat square that stands in for a body.
+  if (standInBones(loaded.scene, loaded.textures)) {
+    const bones = jointLines(loaded.scene);
+    const url = draw(bones.lines);
+    bones.dispose();
+    release(loaded.scene);
+    return url;
+  }
   const url = draw(loaded.scene);
   release(loaded.scene);
   return url;

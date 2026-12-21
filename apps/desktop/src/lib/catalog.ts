@@ -6,6 +6,8 @@ import { formatSize } from './format';
 /** One vehicle model, as the backend's catalog flattens it. */
 export type Vehicle = {
   model: string | null;
+  /** Without a model name: a name whose hash is the model hash, from the game's own words. No model file carries it. */
+  nameGuess: string | null;
   /** Joaat hash of the model name, 8 hex digits: the stable id. */
   modelHash: string;
   displayName: string | null;

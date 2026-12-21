@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Plonk Explorer",
   "mainBinaryName": "plonk-explorer",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "identifier": "com.plonk.explorer",
   "build": {
     "frontendDist": "../dist",

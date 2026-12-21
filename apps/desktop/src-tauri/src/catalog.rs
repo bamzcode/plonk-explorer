@@ -63,6 +63,31 @@ fn save(path: &Path, contents: &str) -> Result<()> {
     Ok(())
 }
 
+/// The largest tags file read: a community's nicknames and tags for every file and sound fit well under it.
+const LABELS_LIMIT: u64 = 16 << 20;
+
+fn labels_file(path: &Path) -> Result<String> {
+    ensure!(
+        path.extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("json")),
+        "tags files are .json files"
+    );
+    ensure!(
+        std::fs::metadata(path)?.len() <= LABELS_LIMIT,
+        "this file is too big to be a tags file"
+    );
+    Ok(std::fs::read_to_string(path)?)
+}
+
+/// The text of a tags file (nicknames and tags someone shared) the user picked in the open dialog.
+#[tauri::command]
+pub async fn read_labels(path: PathBuf) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || labels_file(&path))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| format!("{error:#}"))
+}
+
 /// Writes an export (CSV, JSON or OBJ text) to `path`, a file the user picked in the save dialog.
 #[tauri::command]
 pub async fn save_export(path: PathBuf, contents: String) -> Result<(), String> {
@@ -87,6 +112,20 @@ mod tests {
 
         assert!(csv.is_ok() && exe.is_err());
         assert_eq!(written.unwrap(), "a,b\n");
+    }
+
+    #[test]
+    fn reads_only_json_tags_files() {
+        let dir = std::env::temp_dir().join(format!("plonk-labels-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("tags.json"), "{}").unwrap();
+        std::fs::write(dir.join("tags.txt"), "{}").unwrap();
+        let json = labels_file(&dir.join("tags.json"));
+        let text = labels_file(&dir.join("tags.txt"));
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        assert_eq!(json.unwrap(), "{}");
+        assert!(text.is_err());
     }
 
     #[test]

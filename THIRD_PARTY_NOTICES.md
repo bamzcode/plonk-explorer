@@ -5,7 +5,8 @@ Plonk Explorer is licensed under the GNU General Public License v3.0 only (see `
 ## SixNG (`sixng-core`)
 
 Format decoders for GTA VI files, linked by `crates/plonk-formats` (the only caller). <https://github.com/holdmysocks/SixNG>,
-pinned to commit `e46a7f81053ced73e253cb693bde383efe86aa3f`, built without its `opus-decode` feature. Licensed
+its `sixng-core` crate at commit `e46a7f81053ced73e253cb693bde383efe86aa3f`, copied into `vendor/sixng-core` with the
+changes listed in its `CHANGES.md`, built without its `opus-decode` feature. Licensed
 under the GNU General Public License v3.0 only. Its own notices (AMD addrlib, MIT) are in its
 `THIRD_PARTY_NOTICES.md`.
 

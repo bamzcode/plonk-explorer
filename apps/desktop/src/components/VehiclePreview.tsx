@@ -36,7 +36,11 @@ export function VehiclePreview({
   const name = vehicleName(vehicle);
   // The step under way: the whole map archive is read the first time, then the model is put together.
   const waiting = progress ? describeStep(progress) : `Putting ${name} together…`;
-  const error = model ? built.error : 'The game files do not name its model, so its 3D model cannot be found.';
+  const error = model
+    ? built.error
+    : `No model file in this copy of the game has a name Plonk Explorer can read for it${
+        vehicle.nameGuess ? ` (it should be ${vehicle.nameGuess})` : ''
+      }, so its 3D model cannot be found.`;
 
   return (
     <>

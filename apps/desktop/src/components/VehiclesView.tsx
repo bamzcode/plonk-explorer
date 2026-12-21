@@ -17,7 +17,8 @@ import { useSection } from './useSection';
 const number = (value: number | null, digits = 0) =>
   value === null ? '' : value.toLocaleString('en-US', { maximumFractionDigits: digits });
 
-export const vehicleName = (vehicle: Vehicle) => vehicle.displayName ?? vehicle.model ?? vehicle.modelHash;
+export const vehicleName = (vehicle: Vehicle) =>
+  vehicle.displayName ?? vehicle.model ?? vehicle.nameGuess ?? vehicle.modelHash;
 
 function Swatch({ colour }: { colour: string }) {
   return (

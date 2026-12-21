@@ -10,6 +10,7 @@ import { formatOffset, formatSize } from '../lib/format';
 import type { Entry } from '../lib/fs';
 import { formatHash, joaat } from '../lib/hash';
 import { archiveOf } from '../lib/index';
+import { fileKey } from '../lib/labels';
 import { modelPreview } from '../lib/model';
 import { fileManager } from '../lib/platform';
 import { metadataPreview, resourceInfo, textPreview, texturePreview } from '../lib/resource';
@@ -25,6 +26,7 @@ import {
   TEXTURE_TYPES,
 } from '../lib/types';
 import { iconOf } from './EntryIcon';
+import { LabelLine } from './LabelDialog';
 import { modelRows } from './ModelView';
 import { MovieDetails } from './MoviePreview';
 import {
@@ -43,6 +45,7 @@ import {
 } from './preview';
 import { EditedDot } from './ui';
 import { useEdits, useOwnText } from './useEdits';
+import { useLabels } from './useLabels';
 
 /** Revokes an object URL once it is replaced or the pane goes. */
 function useObjectUrl(url: string | null) {
@@ -64,12 +67,15 @@ type PaneProps = {
   onExport: () => void;
   favourite: { on: boolean; toggle: () => void };
   menu: MenuItem[];
+  /** Gives it a nickname and tags. */
+  onLabel: () => void;
 };
 
 /** The details of the file, folder or archive picked. */
 export function EntryPane(props: PaneProps) {
-  const { root, entry, full, onOpen, onExport, favourite, menu } = props;
+  const { root, entry, full, onOpen, onExport, favourite, menu, onLabel } = props;
   const edits = useEdits();
+  const label = useLabels().files[fileKey(root, entry)];
   const change = edits.changes.get(entry.path);
   const isResource = entry.kind === 'resource';
   const type = entry.typeName ?? '';
@@ -101,7 +107,7 @@ export function EntryPane(props: PaneProps) {
     ['Type', kindOf(entry).label],
     ['Size', entry.kind === 'folder' ? null : formatSize(entry.size)],
     ['Items', entry.kind === 'folder' ? entry.items : null],
-    ...modelRows(model).filter(([label]) => label === 'Polygons' || label === 'Textures'),
+    ...modelRows(model).filter(([label]) => label === 'Polygons' || label === 'Bones' || label === 'Textures'),
     ['Dimensions', model ? (modelRows(model).at(-1)?.[1] ?? null) : null],
     ['Textures', TEXTURE_TYPES.has(type) ? later(info?.textures.length) : null],
     ['Inside', inside],
@@ -113,7 +119,7 @@ export function EntryPane(props: PaneProps) {
 
   return (
     <PreviewPane
-      title={entry.name}
+      title={label?.nickname ?? entry.name}
       note={
         edited ? (
           <span className="flex items-center gap-2">
@@ -131,6 +137,9 @@ export function EntryPane(props: PaneProps) {
       action={action}
       stage={full ? undefined : <EntryStage root={root} entry={entry} icon={icon} tone={tone} onStats={setStats} />}
     >
+      <div className="pb-3">
+        <LabelLine label={label} name={entry.name} onEdit={onLabel} />
+      </div>
       {isMovie(entry) ? <MovieDetails root={root} entry={entry} rows={rows} /> : <Properties rows={rows} />}
       {entry.kind === 'archive' && (
         <p className="pt-3 text-small text-muted">The first time it opens, it is read from end to end.</p>
